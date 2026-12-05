@@ -3,30 +3,32 @@ title: 下拉选择 Select
 component: select
 ---
 
-原生 `<select>` 换肤（与裸 `<select>` 同一枚 ▾，`--ak-select-arrow`）：弹出的列表、键盘、手机上的滚轮选择器、读屏都是浏览器自己的，所以只画关着时的那个框。选项照 Naive UI 的 `n-select` 用 `options` 数组给，`v-model` 是选中项的 `value`（数字也行）。
+下拉选择组件基于浏览器原生 `<select>` 定制外观，右侧采用与原生表单下拉框一致的下拉箭头（`--ak-select-arrow`）。展开后的选项列表、键盘导航、移动端的原生滚轮选择器以及屏幕阅读器支持均由浏览器原生提供，样式只负责统一收起时的外框表现。
 
-## 基本
+在 Vue 中通过 `options` 数组传入选项列表，并通过 `v-model` 绑定当前选中项的 `value`（支持字符串与数字）。
 
-`placeholder` 是一个选不到的空选项：没选（`v-model` 为 `null` / `undefined`）时显示它。
+## 基本用法
+
+设置 `placeholder` 后，会在下拉列表顶部生成一个不可选的空选项；当尚未选中任何值（`v-model` 为 `null` 或 `undefined`）时展示这段提示文案。
 
 @demo Select/Basic
 
-## 分组 · 禁用项
+## 分组与禁用项
 
-`{ type: "group", label, children }` 渲染成 `<optgroup>`；选项写 `disabled: true` 选不到。
+在 `options` 中传入 `{ type: "group", label, children }` 结构的对象即可渲染为原生的 `<optgroup>` 分组；给单个选项加上 `disabled: true` 即可禁用该项。
 
 @demo Select/Groups
 
-## 尺寸 · 状态
+## 尺寸与校验状态
 
-高 30 / 36 / 44，与输入框同一刻度。禁用、`status="error"`（红边 + `aria-invalid`）、`success`（绿边）；放在[表单字段](/components/field)里时跟字段的 `validation-status`。
+提供 30px、36px（默认）与 44px 三档高度，与输入框保持同一尺寸刻度。支持禁用态，以及通过 `status="error"`（红色边框并设置 `aria-invalid`）和 `status="success"`（绿色边框）表达校验结果；放入[表单字段 Field](/components/field)中时，会自动跟随字段的 `validation-status`。
 
 @demo Select/States
 
-## 什么时候不用它
+## 什么时候不适合用 Select
 
-- 选项 ≤ 5 个、又想一眼看全：用[单选](/components/radio)；立即生效的视图切换用单选按钮组。
-- 要搜索 / 多选 / 自定义选项外观：原生 `<select>` 做不到，需要下拉菜单类组件（`.ak-dropdown`）另做。
+- **选项不超过 5 个且希望一目了然**：请改用[单选 Radio](/components/radio)；如果是选择后立即生效的视图切换，请改用单选按钮组。
+- **需要搜索过滤、多选或自定义选项样式**：原生 `<select>` 不支持这些能力，请基于下拉菜单组件（`.ak-dropdown`）定制实现。
 
 ## Vue API
 
@@ -34,6 +36,14 @@ component: select
 
 ## CSS 实现
 
-`<select class="ak-select">`；尺寸 `.ak-select--sm` / `--lg`；状态 `:disabled` `[aria-invalid="true"]` / `:user-invalid` `.is-valid`。
+纯 HTML 中直接为原生 `<select>` 添加 `.ak-select` 即可。通过 `.ak-select--sm` 与 `.ak-select--lg` 调整高度；禁用与校验状态分别对应 `disabled`、`aria-invalid="true"`（或浏览器原生 `:user-invalid`）以及 `.is-valid`：
+
+```html
+<select class="ak-select" aria-label="干员职业">
+  <option value="" disabled selected>请选择职业</option>
+  <option value="guard">近卫</option>
+  <option value="sniper">狙击</option>
+</select>
+```
 
 <CssClasses :files="['components/form.css']" :blocks="['ak-select']" />

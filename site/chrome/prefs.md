@@ -5,23 +5,52 @@ import SkinFrame from "../.vitepress/theme/components/SkinFrame.vue";
 
 # 阅读设置
 
-prts 并成 Arknights 单皮肤、`m.` 域名回主域之后，手机版（Minerva + MobileFrontend）的两样读者偏好没了：**章节折叠**（`Special:MobileOptions` 的「展开章节」）和**字号**（「文本」三档）。皮肤把它们连同**外观三态**（原来页眉上常驻的三格开关）一起做成页眉上的一张面板，同 Vector 2022 的「外观」菜单；另有一页 `Special:ReadingPreferences` 兜底（无 JS、可直链）。
+prts.wiki 统一为 Arknights 单皮肤并撤回独立 `m.` 移动域名后，皮肤将旧版移动端（Minerva + MobileFrontend）中读者高频使用的**章节折叠**与**字号调节**，连同**明暗外观切换**整合为页眉「阅读设置」面板（类似 Vector 2022 的「外观」菜单），同时保留 `Special:ReadingPreferences` 独立页面作为无 JS 回退与直链入口。
 
-- **入口**：页眉一枚眼镜图标 `a.ak-header__prefs`（`i-glasses`，同 `.ak-btn--icon` 的 36px 图标钮；眼镜 = 外观 / 阅读，同 Vector 2022「外观」菜单的图标，不用齿轮——用户菜单里「参数设置」已经是齿轮）。它在工具区铃铛左边，<1120 随工具进 ⋮ 卡片的第一行（眼镜 · 通知）；点开面板时卡片收起。
-- **面板**：`<dialog class="ak-menu ak-menu--right ak-prefs-panel">`，配色同用户菜单——页眉配色，两套主题下都是黑的（`tokens.css` 的 2c 暗色块与 `chrome/header.css` 的令牌重映射都把 `.ak-prefs-panel` 列在 `.ak-header` 旁边）：同一排工具拉下来的卡片不该一张黑一张白，面板里切外观时面板自己也不跟着翻色。它仍放在 `</header>` 之后、不在页眉子树里——<1120 眼镜在 ⋮ 卡片里，开面板时卡片收起，面板若在卡片子树里会被一起藏掉；活动主题给页眉开了毛玻璃时，页眉还会成为 `position: fixed` 子元素的包含块。DOM 只此一份、两种开法——≥640 `show()`，非模态、`position: fixed` 贴页眉下沿、右缘对齐工具区的 `.ak-menu` 卡片（同用户菜单的卡片：1px 框 + 大阴影，不画顶部亮线，顶边贴着页眉底线挂下来；点外面 / Esc 收起）；≤639 `showModal()`，页面正中（同 `.ak-dialog`：遮罩 + 轻微毛玻璃，锁页面滚动，点遮罩 / Esc 收起）。抬头 `a.ak-menu__head` = 眼镜 + 「阅读设置」+ 右端箭头，整块链到特殊页面——同用户菜单抬头链到用户页，没有另外的「整页打开」和 ×。
-- **无 JS**：眼镜就是一条链接，去 `Special:ReadingPreferences`——`form.ak-prefs` 真表单（`fieldset.ak-pref` = 标签 + label + radio 的分段开关，不放说明灰字；选中态由 `label:has(input:checked)` 画），POST 回特殊页面，服务端存下后 302 回 `returnto`（同 `MobileOptions::submitSettingsForm`；Skin:Arknights 只能为登录用户存成用户选项，见[下文](#skin-arknights-的做法)）；有 JS 时同一页上改一下立刻生效，「保存」藏起，留「恢复默认设置」（各项设回默认）与「返回」（同源来路时 `history.back()`，还原阅读位置；否则照 `returnto` 链接走）。无 JS 时「恢复默认设置」是 `name=reset` 的提交，服务端清掉偏好。曾试过把偏好塞进 ⋮ 卡片、也试过只做特殊页面：前者 <1120 占了半张卡，后者改个字号要离开当前页、回来丢阅读位置。
-- **外观**：跟随系统 / 亮 / 暗 = `skin-theme` 的 `os` / `day` / `night`，MW 1.43 核心的那项（`skin.json` 里早已登记）；与原来页眉三格开关同一套值，`chrome/theme-toggle.css` 仍保留给别处用。
-- **章节折叠**：开启 / 关闭 = `ak-sections-on` 的 `on` / `off`。没设过是 `auto`：只在 ≤639 开，桌面 / 平板不出开关（Minerva 的范围，宽屏有目录不缺导航）；`auto` 没有自己的格，面板按当前视口亮「开启」或「关闭」，点了才存成 `on` / `off`。只有两格而不是「窄屏 / 全部 / 关闭」三档，是因为设置[存本机、不跟账号](#为什么存本机、不跟账号)：手机上开、电脑上关各点各的，用不着一个值去分设备。**章节默认**：展开（默认）/ 收起 = `ak-sections` 的 `expand` / `collapse`，开着时打开页面的初始状态（窄屏 + 收起 = 原 Minerva 的行为）。改了、或 `auto` 时视口跨过 639，立刻重新套用，见[章节折叠](/content/toc#章节折叠)。
-- **字号**：极小 / 小 / 中 / 大 = `xsmall` 12px / `small` 14 / `regular` 16（默认，就是现在的大小）/ `large` 20。「大」照 prts 老皮肤 Minerva（MobileFrontend `mf-font-size` 的 large 20px，只缩放 `p`、行高 1.5）；「极小」= 现网 `MediaWiki:Mobile.css` 在手机（≤640）上给 `.wikitable` / `.infobox` 的 `x-small`（关键字本是 10px，Chrome 中文环境的最小字号 12 把它托到 12，devtools 里看到的就是 12px；`body` 那条 `small` 是 13）——老手机版读者看惯的表格大小；「小」14 = Vector 现网的正文。MF 自己没有 x-small 档；它那档 18px「中等」有了 16 的「中」就不要了。这里换的是 `.mw-body-content` 里的字号令牌（`base/typography.css`），正文 / 组件 / 模板整体换档，标题跟着走，极小档的小字令牌托底 11px；页眉 / 侧栏 / 目录 / 页面标题不动。格子里的字就是那一档的大小。
-- **表格字号**：跟随正文 / 极小 = `auto`（默认）/ `xsmall` 12px，`base/tables.css` 作用于 wikitext 表格、Cargo / 数据表、`.ak-table`、infobox（`.ak-dense` 紧凑表不动）。单独一项，是因为现网手机版就是「正文 13、表格 12」的搭配——有人要的是正文正常、表格更小，不是整体缩。
+这样读者无需离开当前词条、也不会丢失阅读滚动位置，即可实时调整界面与正文排版。你可以前往[干员页样例](https://mooncellwiki.github.io/prts-design/preview/operator.html)点击页眉眼镜图标试用，或查看[阅读设置页样例](https://mooncellwiki.github.io/prts-design/preview/prefs.html)。
 
-去[干员页样例](https://mooncellwiki.github.io/prts-design/preview/operator.html)点页眉的眼镜，或看[阅读设置页样例](https://mooncellwiki.github.io/prts-design/preview/prefs.html)。
+<SkinFrame :height="420" state="prefs" caption="≥ 640px：点击页眉眼镜图标拉下非模态面板，贴页眉右下沿对齐" />
 
-<SkinFrame :height="420" state="prefs" caption="≥640：眼镜拉下的面板，贴页眉右下沿" />
+<SkinFrame :width="390" :height="640" state="prefs" caption="≤ 639px 手机端：以居中模态弹层展示，仍保持深色页眉配色" />
 
-<SkinFrame :width="390" :height="640" state="prefs" caption="≤639：页面正中的弹层，仍是页眉配色" />
+## 设置项说明
 
-## 表单
+| 设置项 | 可选值与内部标识 | 默认值与生效范围 |
+|---|---|---|
+| **外观** | 跟随系统（`os`）/ 亮（`day`）/ 暗（`night`） | 沿用 MediaWiki 1.43 核心 `skin-theme` 偏好，默认 `os`（站点可通过宿主属性修改默认值）。`chrome/theme-toggle.css` 独立三格开关仍予保留供其他页面复用。 |
+| **章节折叠** | 开启（`on`）/ 关闭（`off`） | 未配置时内部默认为 `auto`：仅在手机端（`≤ 639px`）自动开启，平板与桌面端不显示折叠开关。面板不设第三格「自动」，而是按当前视口点亮「开启」或「关闭」，手动点击后才锁定为 `on` 或 `off`。 |
+| **章节默认** | 展开（`expand`）/ 收起（`collapse`） | 默认**展开**。开启章节折叠后决定打开新页面时各章节的初始状态（「手机端 + 收起」对应原 Minerva 行为）。改动选项或视口跨过 `639px` 时即时生效，详见[目录、折叠与引用 · 章节折叠](/content/toc#章节折叠)。 |
+| **字号** | 极小（`xsmall`, 12px）/ 小（`small`, 14px）/ 中（`regular`, 16px）/ 大（`large`, 20px） | 默认为**中（16px）**。调整 `.mw-body-content` 作用域内的字号变量（`base/typography.css`），正文、标题与模板整体换档（极小档的小字变量保底 `11px`），页眉、侧栏、目录与页面主标题不受影响。选项文字自身按对应字号展示以便预览。 |
+| **表格字号** | 跟随正文（`auto`）/ 极小（`xsmall`, 12px） | 默认**跟随正文**。通过 `base/tables.css` 单独控制 wikitext 表格、Cargo / 数据表、`.ak-table` 与信息框字号（紧凑表 `.ak-dense` 不变），照顾手机端「正文标准、表格紧凑」的阅读需求。 |
+
+::: details 四档字号与 prts 现网习惯的对应关系
+- **大（20px）**：对齐原手机版 Minerva（MobileFrontend `mf-font-size` 的 `large` 档）；
+- **中（16px）**：当前新皮肤标准正文大小（取代 MobileFrontend 的 18px 档）；
+- **小（14px）**：对齐原桌面端 Vector 正文字号；
+- **极小（12px）**：对齐现网 `MediaWiki:Mobile.css` 在手机端给 `.wikitable` / `.infobox` 设置的 `x-small` 实际渲染尺寸（受中文 Chrome 最小字号限制托底至 `12px`，现网手机版正文 `small` 为 `13px`）。
+:::
+
+## 入口、面板形态与无 JS 回退
+
+- **入口按钮**：位于页眉通知铃铛左侧，采用 `36px` 眼镜图标 `a.ak-header__prefs`（`i-glasses`，对应「阅读与外观」，避免与用户菜单中齿轮图标的「参数设置」混淆）。在 `< 1120px` 下随工具区收入 `⋮` 卡片第一行，点开面板时自动收起 `⋮` 卡片。
+- **一份 DOM，两种弹出形态**：面板 `<dialog class="ak-menu ak-menu--right ak-prefs-panel">` 属于页眉下拉浮层，深浅主题下均保持深色页眉配色（详见[页眉 · 下拉浮层规范](/chrome/header#下拉浮层规范)）。面板顶部 `a.ak-menu__head`（眼镜 +「阅读设置」+ 右向箭头）整块链接至 `Special:ReadingPreferences`，不再额外放「整页打开」与关闭按钮。
+  - **桌面与平板（`≥ 640px`）**：调用 `show()` 以非模态下拉卡片展示，固定贴在页眉底线下方、右缘与工具区对齐；点击外部或按 `Esc` 收起。
+  - **手机端（`≤ 639px`）**：调用 `showModal()` 以居中模态框展示（带遮罩、轻微毛玻璃并锁定页面滚动）；点击遮罩或按 `Esc` 收起。
+- **无 JS 回退（`Special:ReadingPreferences`）**：
+  - 无 JS 环境下，点击眼镜图标直接跳转至该特殊页面，展示原生 `form.ak-prefs` 表单（`fieldset.ak-pref` 分段单选开关，选中态由 `label:has(input:checked)` 绘制）。
+  - 提交表单后由服务端保存并 `302` 跳转回 `returnto` 原页；「恢复默认设置」以 `name=reset` 提交清空偏好。
+  - 有 JS 访问该页时，更改选项立刻生效，「保存」按钮自动隐藏，并保留「恢复默认设置」与「返回」（同源来路调用 `history.back()` 还原阅读位置，否则沿 `returnto` 链接返回）。
+
+::: details 为什么面板 `<dialog>` 必须放在 `</header>` 外面？
+面板虽共享页眉配色，但不能嵌套在 `<header>` 子树内，原因有二：
+
+1. 在 `< 1120px` 下，眼镜按钮位于 `⋮` 工具卡片内部；打开面板时会自动收起 `⋮` 卡片，如果 `<dialog>` 位于卡片子树内会被一并隐藏。
+2. 如果活动主题为页眉启用了毛玻璃（`backdrop-filter`），`.ak-header` 会成为内部 `position: fixed` 元素的包含块，破坏面板相对视口的定位。
+
+因此面板统一放在 `</header>` 之后，并在 `tokens.css`（构建脚本中的 `CHROME_SELECTOR`）与 `chrome/header.css` 中将 `.ak-prefs-panel` 与 `.ak-header` 并列，保证视觉完全一致。
+:::
+
+## 表单示例
 
 ```html demo
 <form class="ak-prefs" onsubmit="return false">
@@ -67,43 +96,52 @@ prts 并成 Arknights 单皮肤、`m.` 域名回主域之后，手机版（Miner
 </form>
 ```
 
-示例里没挂 `data-pref`，点了只换选中态、不改文档站自己的设置；「保存」钮在真页面上有 JS 时是藏起的。
+示例表单未挂载 `data-pref` 属性，点击仅演示分段选中效果，不会改动文档站设置；真实页面在有 JS 时会自动隐藏「保存」按钮。
 
-## 偏好的载体
+## 为什么保存在本机、不跟随账号
 
-与 MW 核心的 clientPrefs 同一种类名：`<html class="skin-theme-clientpref-os ak-sections-on-clientpref-auto ak-sections-clientpref-expand ak-font-size-clientpref-regular ak-table-font-size-clientpref-auto">`，CSS 只认这个类（`base/sections.css` · `base/typography.css`）。值存在哪、首帧前谁把它打到 `<html>` 上由宿主决定：`client-prefs.js` 在 `<html>` 上已有这一项的类、又有 `mw.user.clientPrefs` 时交给它，否则（预览 / 站外）自己改类 + localStorage（`mwclientpreferences`，"feature-clientpref-value,…" 一条，与 Skin:Arknights 的 `inline.js` 同一格式）。
-
-MW 1.43 核心那套只管**匿名用户**：`mw.user.clientPrefs.set()` 写 cookie，皮肤开了 `clientPrefEnabled` 才有核心的内联脚本首帧前读回，而且只替换 `<html>` 上已经有的同名类（新偏好的默认类要先由服务端输出）；登录用户调用直接抛错，核心也不会替登录用户读用户选项、打到 `<html>` 上；`skin.json` 里写 `ClientPreferences` 1.43 不认。所以真要存，宿主得自己接——Skin:Arknights 的做法见下。
-
-主题的默认值是 `os`；站点默认不是跟随系统时，宿主在 `<html data-akds-theme-default="day | night">` 上给（同侧栏的 `data-akds-flyout`），「恢复默认设置」按它。章节折叠的默认值是 `auto`（窄屏开、宽屏关），表单里没有对应的格：服务端不预勾，`client-prefs.js` 按当前视口亮 `on` / `off`，`auto` 时视口跨过 639 也跟着换格；老值 `mobile` / `all` 读成 `auto` / `on`。改动后在 `document` 上派发 `akds:pref`，`sections.js` 听它、立刻套用到当前页。
-
-## 为什么存本机、不跟账号
-
-阅读设置全部存本机，登录了也不跟账号走、不跨设备同步。这里的几项都是**跟着这块屏幕**的：字号在 6 寸手机和 27 寸显示器上要的不是同一档，表格字号更是只在手机上才想缩；章节折叠在窄屏是导航、在宽屏是多余；「跟随系统」本身就只对当前设备有意义。同步过去只会让人在电脑上调大了字号、手机上突然撑爆表格。知名产品的做法也是这样：
+阅读设置全部保存在当前设备本机，即使登录账号也不会跨设备同步。因为这几项偏好都强绑定于**当前这块屏幕**：6 英寸手机与 27 英寸显示器需要的字号截然不同，表格缩小往往只在手机端需要，章节折叠在窄屏用于快速导航、在宽屏则是多余干扰，「跟随系统」本身也只对当前设备有意义。如果跨设备同步，用户在电脑上调大字号反而会把手机上的数据表撑爆。这也是行业内的通用做法：
 
 | 产品 | 做法 |
 |---|---|
-| MediaWiki 手机版（Minerva + MobileFrontend） | 我们要补回的那两项——`Special:MobileOptions` 的「展开章节」与字号——本来就存 `localStorage`（`expandSections` · `userFontSize`，`mw.storage`），不是用户选项，API 里读不到（[T281296](https://phabricator.wikimedia.org/T281296)、[支持台讨论](https://www.mediawiki.org/wiki/Topic:W2t1mon04m4n29hr)） |
-| Wikipedia 桌面版（Vector 2022「外观」菜单） | 登录用户存成用户选项、跨设备；匿名存 cookie（clientPrefs）。但桌面与手机是两套皮肤各存各的，字号档本就不共用，所以「同步」只在桌面之间发生 |
-| X（Twitter）「显示」 | 字号 / 颜色 / 背景按浏览器存，设置页写明「影响这个浏览器上的所有账号」；手机 App 另存 |
-| YouTube 外观 | 亮 / 暗 / 跟随设备存在当前浏览器的 cookie 里，不跟 Google 账号；手机 App 也是每台设备各设 |
-| Discord 外观 | 主题默认按设备存，桌面端有一个「Sync across clients」开关要自己打开才同步；文字大小 / 缩放按设备 |
-| 浏览器 / 系统 | Chrome 开了同步也不同步页面缩放与字号；iOS / macOS 的「文字大小」是每台设备各自的 |
+| MediaWiki 手机版（Minerva + MobileFrontend） | 原 `Special:MobileOptions` 的「展开章节」与字号同样存在本机 `localStorage`（`expandSections` 与 `userFontSize`），不写入用户选项（参考 [T281296](https://phabricator.wikimedia.org/T281296)、[MediaWiki 支持台讨论](https://www.mediawiki.org/wiki/Topic:W2t1mon04m4n29hr)）。 |
+| Wikipedia 桌面版（Vector 2022） | 登录用户虽存入用户选项，但桌面端与移动端是两套独立皮肤、各自存储，字号不会跨端互相覆盖。 |
+| X（Twitter）「显示」 | 字号、主题色与背景按浏览器保存，明确提示「影响此浏览器上的所有账号」，手机 App 单独存储。 |
+| YouTube 外观 | 浅色、深色与跟随设备存储在当前浏览器的 Cookie 中，不跟随 Google 账号。 |
+| Discord 外观 | 主题默认按设备存储，需手动开启跨端同步开关；文字大小与界面缩放始终按设备保存。 |
+| 浏览器与操作系统 | Chrome 开启账号同步也不会同步页面缩放与字号；iOS 与 macOS 的「文字大小」均按单台设备独立生效。 |
 
-所以有 JS 时所有访客都写本机 `localStorage`；无 JS 时登录用户存 **cookie**（仍是本机；登录用户的页面本来不进 CDN 缓存，服务端读它没有代价），不写用户选项——写了就成了唯一一条会跨设备的路，电脑上无 JS 存的字号会出现在手机上。匿名无 JS 无处可存，只给说明。
+基于上述原则：有 JS 时所有访客统一写入本机 `localStorage`；无 JS 时登录用户写入本机 **Cookie**（既不跨设备，又不影响匿名页面进 CDN 缓存），不写入 MediaWiki 用户选项；匿名无 JS 访客则不作持久化，并在特殊页给出说明。
 
-## Skin:Arknights 的做法
+## 偏好类名与运行机制
 
-| 项 | 做法 |
+五项阅读设置沿用 MediaWiki 核心 clientPrefs 的类名规范，全部挂在 `<html>` 元素上：
+
+```html
+<html class="skin-theme-clientpref-os ak-sections-on-clientpref-auto ak-sections-clientpref-expand ak-font-size-clientpref-regular ak-table-font-size-clientpref-auto">
+```
+
+CSS（`base/sections.css`、`base/typography.css`、`base/tables.css`）只识别 `<html>` 上的类名，与底层存储方式解耦。
+
+::: details 客户端脚本行为与 MediaWiki 1.43 核心限制
+- **自动适配宿主**：`client-prefs.js` 在检测到 `<html>` 上已有对应类名且存在 `mw.user.clientPrefs` 时交给宿主处理；在预览站或站外环境中，直接更新 `<html>` 类名并写入 `localStorage['mwclientpreferences']`（格式为 `"feature-clientpref-value,…"`，与 Skin:Arknights 的 `inline.js` 一致）。
+- **站点默认主题**：默认主题为 `os`。当站点默认主题不是跟随系统时，宿主在 `<html data-akds-theme-default="day | night">` 上声明，「恢复默认设置」将以此值为准。
+- **章节折叠同步与兼容**：未配置时服务端不预勾选项，`client-prefs.js` 按当前视口亮起 `on` 或 `off`；当值为 `auto` 且视口跨过 `639px` 时自动刷新。脚本同时将旧值 `mobile` 兼容映射为 `auto`、`all` 映射为 `on`。每次偏好变更都会在 `document` 上派发 `akds:pref` 事件，`sections.js` 监听该事件并即时更新页面。
+- **为何不由 MediaWiki 1.43 核心直接托管**：1.43 的 `clientPrefEnabled` 仅对匿名用户生效（写 Cookie 且要求服务端先输出默认类），登录用户调用 `mw.user.clientPrefs.set()` 会直接抛错，也不会为登录用户读取偏好；同时 1.43 尚未支持在 `skin.json` 中声明 `ClientPreferences`。因此需要由皮肤宿主接管存储（详见[皮肤接入总览](/guide/mediawiki)）。
+:::
+
+## 线上皮肤 Skin:Arknights 的实现
+
+| 模块 | 实现方案 |
 |---|---|
-| 偏好存哪 | 不开 `clientPrefEnabled`：**所有访客**（登录与否）的偏好都存本机 `localStorage['mwclientpreferences']`，`inline.js` 首帧前打到 `<html>` 上（主题本来就这么存），不跟账号、不跨设备（[为什么](#为什么存本机、不跟账号)）。`clientPrefs.js` 把 `mw.user.clientPrefs.set` 换成写这一处的实现，`client-prefs.js` 与小工具调用都落到这里——否则匿名用户的值进了核心不读回的 cookie、刷新就丢，登录用户直接抛错 |
-| 服务端出类 | `getHtmlElementAttributes()` 输出五项的类：默认值（章节折叠是 `auto`），登录用户有 `mwclientpreferences` cookie（无 JS 时在特殊页面存的）的用 cookie 里的；本机 `localStorage` 有值时由 `inline.js` 换掉。匿名访客不读 cookie，页面永远是默认类，照常进 CDN 缓存。`$wgArknightsThemeDefault` 不是 `os` 时再写 `<html data-akds-theme-default>` |
-| 特殊页面 | `SpecialReadingPreferences extends UnlistedSpecialPage`（`skin.json` → `SpecialPages`，别名「阅读设置」）：GET 输出上面的表单（服务端只知道默认值与登录用户的 cookie，章节折叠没设过时不勾格，选中态再由 `client-prefs.js` 按 `<html>` 上的类同步）；POST 校验 token，**登录用户**把表单值写进本机的 `mwclientpreferences` cookie（与 `localStorage` 同一条 "feature-clientpref-value,…" 字符串，`name=reset` 清掉），302 回 `returnto` / `returntoquery`，同 `SpecialMobileOptions`。不写用户选项——那会跨设备。匿名访客无处可存——服务端读匿名的 cookie 出类会把每个页面的 CDN 缓存按 cookie 拆开——只给一句说明 |
-| 入口 | `getTemplateData` 里给页眉模板眼镜的链接（`SpecialPage::getTitleFor( 'ReadingPreferences' )`，带 `SkinComponentUtils::getReturnToParam()` 的 `returnto` / `returntoquery`，同登录链接），Header.mustache 输出 `a.ak-header__prefs` + `dialog.ak-prefs-panel`（面板里的表单 = 特殊页面那份的紧凑版 `.ak-prefs--panel`，同一个 PHP 组件 + `ReadingPreferences.mustache` 渲染两次） |
-| 不迁移 `mf-font-size` | 老手机版的字号不搬过来：它的 small 是 MF 的「标准」档（默认），三档都只改 `<p>` 的字号、只在手机版生效；`ak-font-size` 换的是整块正文的字号令牌、桌面也生效，几档对不上，迁过来会让在手机上调过字号的人桌面突然变样 |
-| 脚本 | `scripts/sync-design-system.sh` 的 `FILES` 加 `client-prefs.js sections.js`，`skin.js` 里 require；`wikipage.content` 钩子后 `akdsSections.init`；`window.akdsScrollLock` 指向皮肤的滚动锁（手机上的模态面板用） |
+| **偏好存储** | 关闭核心 `clientPrefEnabled`，**所有访客**（无论是否登录）均存本机 `localStorage['mwclientpreferences']`，由 `inline.js` 在首帧绘制前注入 `<html>` 类名，不跨设备同步。`clientPrefs.js` 覆写 `mw.user.clientPrefs.set` 指向同一存储，让 `client-prefs.js` 与现网小工具的调用统一落入此处，避免匿名值写入核心不读回的 Cookie 或登录调用抛错。 |
+| **服务端输出默认类** | `getHtmlElementAttributes()` 输出五项默认类（章节折叠为 `auto`）。登录用户若存在 `mwclientpreferences` Cookie（无 JS 时经特殊页保存），则按 Cookie 值输出；页面加载后若本机 `localStorage` 有值，再由 `inline.js` 覆盖。匿名访客服务端不读 Cookie，确保页面 HTML 永远稳定进 CDN 缓存。当 `$wgArknightsThemeDefault` 不为 `os` 时，额外输出 `data-akds-theme-default`。 |
+| **特殊页面** | 在 `skin.json` 的 `SpecialPages` 中注册 `SpecialReadingPreferences extends UnlistedSpecialPage`（中文别名「阅读设置」）。GET 渲染表单（未设章节折叠时不预勾，有 JS 时由 `client-prefs.js` 按 `<html>` 类同步选中态）；POST 校验 CSRF Token 后，仅为登录用户写入本机 `mwclientpreferences` Cookie（`name=reset` 清空），再 `302` 重定向回 `returnto` / `returntoquery`。匿名访客无 JS 时不写 Cookie（避免拆分 CDN 缓存），仅展示提示文案。 |
+| **入口与双端复用** | `getTemplateData` 为页眉眼镜图标生成指向 `Special:ReadingPreferences` 的链接，并附带 `SkinComponentUtils::getReturnToParam()` 参数。`Header.mustache` 输出 `a.ak-header__prefs` 与 `dialog.ak-prefs-panel`；面板内表单为特殊页表单的紧凑变体 `.ak-prefs--panel`，由同一个 PHP 组件和 `ReadingPreferences.mustache` 模板渲染两处。 |
+| **不迁移 `mf-font-size`** | 不自动迁移旧手机版的字号设置。原 MobileFrontend 的 `small` 实际是默认档，且仅缩放 `<p>` 且限于移动端；而 `ak-font-size` 会缩放整个正文区域并在桌面端同步生效，档位无法一一对应，强行迁移会导致手机调过字号的读者在电脑上意外变样。 |
+| **脚本接入** | `scripts/sync-design-system.sh` 的 `FILES` 纳入 `client-prefs.js` 与 `sections.js`，并在 `skin.js` 中引入；在 `wikipage.content` 钩子触发后调用 `akdsSections.init`；将 `window.akdsScrollLock` 绑定至皮肤的滚动锁供手机端模态面板使用。 |
 
-## CSS
+## CSS 参考
 
 <CssClasses :files="['chrome/prefs.css', 'components/seg.css']" />
 

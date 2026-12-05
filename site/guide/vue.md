@@ -1,24 +1,29 @@
-# 在 Vue / prts-widgets 中使用
+# 在 Vue / 小工具中使用
 
-`packages/vue/` 是 PRTS Design 的 Vue 3 实现（npm 包 `@mooncellwiki/prts-design-vue`）：组件输出与 CSS 实现相同的 `.ak-*` 结构，自带状态（`v-model`）、键盘操作与可访问性属性。
+`@mooncellwiki/prts-design-vue` 是 PRTS Design 的 Vue 3 组件库。每个组件都输出与纯 CSS 版本完全一致的 `.ak-*` 结构，同时帮你处理好 `v-model` 状态管理、键盘操作和无障碍属性。
 
 ::: warning 实验阶段
-Vue 实现全部处于「实验」状态，API 可能调整。
+Vue 组件库目前处于「实验中」状态，部分组件的 API 后续仍可能调整。
 :::
 
-## 样式从哪来
+## 安装与起步
 
-组件**不打包 CSS**，样式按宿主从不同地方来；三种宿主上看起来一样。组件放在「作用域根」里——`<AkScope>`（= `class="ak-scope"`）——才有排版基线（字体 / 字号 / 行高 / 前景色），不靠宿主页面的 `<body>`，见[作用域](/components/scope)：
+```sh
+pnpm add @mooncellwiki/prts-design-vue
+```
 
-| 宿主 | 样式来源 | 作用域 | 主题 |
-|---|---|---|---|
-| prts.wiki · Arknights 皮肤 | 皮肤已加载全套，什么都不用做 | `body.skin-arknights`（包不包 `<AkScope>` 都一样） | 跟皮肤 |
-| prts.wiki · 其它皮肤（Vector 2022 …） | widget 挂载前 `await mw.loader.using(["skins.arknights.components"])`（prts.wiki 上的生产皮肤 Skin:Arknights 注册的模块；本仓库 `skin/` 骨架里叫 `skins.akds.components`。需要官网字体再加 `"skins.arknights.fonts"`）；Arknights 皮肤上这行是空操作。动态加载的样式插在皮肤样式之后、`MediaWiki:Common.css` 之前 | 根节点 `<AkScope>` 或 `class="ak-scope"` | 跟 clientpref 类；或 `<AkScope theme>` 强制 |
-| 站外 | `import "@mooncellwiki/prts-design-css"`（= `standalone.css`；不用打包器时引单文件版，见[在纯 HTML 中使用](/guide/html)）；图片 / 素材 URL 由调用方传 props；想要道具底框自己覆盖 `--ak-item-bg-*` | 同上 | `html[data-theme]` 或 `<AkScope theme>`；不设则跟随系统 |
+如果是在 **prts.wiki 站外**的独立 Vue 项目中使用，同时安装 CSS 样式包：
+
+```sh
+pnpm add @mooncellwiki/prts-design-css
+```
+
+在应用或小工具的最外层包裹 `<AkScope>`，然后按需引入组件：
 
 ```vue
 <script setup lang="ts">
-import "@mooncellwiki/prts-design-css"; // 站外；prts.wiki 上改成挂载前 await mw.loader.using(["skins.arknights.components"])
+// 站外项目直接引入样式；在 prts.wiki 中请改用下方的 mw.loader.using
+import "@mooncellwiki/prts-design-css";
 import { AkButton, AkScope } from "@mooncellwiki/prts-design-vue";
 </script>
 
@@ -29,15 +34,34 @@ import { AkButton, AkScope } from "@mooncellwiki/prts-design-vue";
 </template>
 ```
 
-- `skins.arknights.components`（`skin/` 里的 `skins.akds.components`）自带令牌与作用域根（`tokens.css` + `scope.css`），一个模块就齐；皮肤装上就能用，不需要 Gadget 再复制一份。它不写 `dependencies`——那样的模块进不了 Arknights 皮肤的 `styles`，见[模块与层序](/guide/resourceloader#resourceloader-模块)。
-- 作用域在别的宿主上还会把宿主的页面环境换成 Arknights 皮肤上组件看到的那一套：宿主往下传的文字属性回到初始值；宿主对 `h1`–`h6` / `p` / 列表 / `img` / `code` 等元素的规则在组件元素和 `ak-not-prose` 子树里退回浏览器默认；裸 `<button>` / `<input>` / 勾选框的外观与皮肤一致；整块是链接的组件不被染成链接色。`e2e/hosts.spec.ts` 逐元素核过三种宿主一致（见[贡献一个组件 · 改 CSS 之后](/guide/contributing#改-css-之后)）。
-- 组件里夹的**正文内容**（不带 `ak-` 类、不在 not-prose 里的段落 / 列表 / 链接）跟着宿主自己的正文排版走——MW 正文排版（`base/`）不随包走。
+## 不同环境下的样式来源
 
-**哪些东西不随包走**：字体（`fonts.css` + `fonts/`；站外退到令牌里 Oswald / Chakra Petch / 系统字的回退链）· 游戏素材 `img/`（`.ak-item--bare` 的稀有度底框经 `base/skin-assets.css` 的 `--ak-item-bg-1…6` 取，站外没有底框）· Codex 桥接 `bridge-codex.css`（加载到别的皮肤上会改掉宿主自己的 Codex 配色）· `base/`（MW 正文排版；在 npm 包里，别的 MediaWiki 站想用可以自己 import）· `chrome/`（皮肤骨架）。
+Vue 组件库**本身不打包 CSS**，具体样式从哪里加载，取决于你的代码运行在什么环境：
 
-仓库内的 Storybook / 文档站引的是皮肤全套 `packages/css/src/index.css`；Storybook 工具栏的「宿主」可以切到 Vector 2022 / 站外，看同一个组件在别的宿主上的样子。
+| 运行环境 | 如何加载样式 | 样式作用域 | 明暗主题来源 |
+|---|---|---|---|
+| **prts.wiki（Arknights 皮肤）** | 皮肤已内置全套样式，什么都不用做 | 自动生效（包裹 `<AkScope>` 也没副作用） | 自动跟随皮肤 |
+| **prts.wiki（其他皮肤，如 Vector 2022）** | 挂载前调用 `await mw.loader.using(["skins.arknights.components"])`（如需官网字体再加 `"skins.arknights.fonts"`）。在 Arknights 皮肤下该调用会自动跳过 | 根节点必须包裹 `<AkScope>` | 跟随页面主题类，或用 `<AkScope theme>` 强制指定 |
+| **站外独立项目** | `import "@mooncellwiki/prts-design-css"`（或按[纯 HTML 指南](/guide/html)引入单文件 CSS） | 根节点必须包裹 `<AkScope>` | 跟随 `html[data-theme]`、系统偏好或 `<AkScope theme>` |
 
-## 用法
+因此，编写 `prts-widgets` 等小工具时，**推荐始终在根节点包裹一层 `<AkScope>`，并在挂载前调用 `mw.loader.using(["skins.arknights.components"])`**。这样同一份代码无论运行在 Arknights 皮肤还是 Vector 2022 下，外观都能保持一致。
+
+::: details 为什么包一层 `<AkScope>` 就能在不同皮肤下保持一致？
+`<AkScope>`（对应 `class="ak-scope"`）做了两件事：
+
+1. **提供统一的排版基准**：组件的字体、字号、行高、文字颜色都挂在 `.ak-scope` 上，不依赖宿主页面的 `<body>`。
+2. **隔离宿主样式干扰**：在非 Arknights 皮肤或站外页面中，`scope.css` 会自动屏蔽宿主对 `h1`–`h6`、`p`、`img`、`code` 和全局链接的侵入规则，同时为组件内部的原生表单元素和焦点环补齐与 Arknights 皮肤一致的外观。
+
+组件内部直接书写的普通正文（不带 `ak-` 类、也不在 `ak-not-prose` 内的段落或列表）不受影响，仍沿用宿主页面自己的正文排版。详见[作用域](/components/scope)。
+:::
+
+### 独立样式包中不包含的内容
+
+- **自托管字体**：站外或未加载 `skins.arknights.fonts` 时，会自动回退到 Oswald、Chakra Petch 及系统字体。
+- **游戏图片素材**：道具图、头像等资源地址由调用方通过 props 传入（在 prts.wiki 线上通常是 `media.prts.wiki` 地址）。裸道具底框（`.ak-item--bare`）在站外默认不显示，如需使用可自行覆写 `--ak-item-bg-1` 至 `--ak-item-bg-6`。
+- **MediaWiki 专属样式**：Codex 颜色桥接（`bridge-codex.css`）、Wiki 正文样式（`base/`）和皮肤骨架（`chrome/`）均不在默认组件入口中。
+
+## 常见用法与 API 约定
 
 ```vue
 <script setup lang="ts">
@@ -49,24 +73,30 @@ const tab = ref("skill");
 
 <template>
   <AkTabs v-model="tab">
-    <AkTabPane name="skill" tab="技能">…</AkTabPane>
-    <AkTabPane name="module" tab="模组">…</AkTabPane>
+    <AkTabPane name="skill" tab="技能">技能内容</AkTabPane>
+    <AkTabPane name="module" tab="模组">模组内容</AkTabPane>
   </AkTabs>
   <AkButton variant="primary" icon="edit">编辑</AkButton>
 </template>
 ```
 
-- 每个组件页的「Vue API」一节列出 props / 事件 / 插槽，数据直接来自组件的 TypeScript 类型与注释。
-- 图标用 `<AkIcon name="search" />` 内联渲染，不依赖页面里的 SVG sprite。
-- 游戏素材（道具图、头像）的地址由调用方传入——生产环境是 `media.prts.wiki` 的地址。
+组件 API 设计参考了 Naive UI 的常见习惯，降低上手成本：
 
-## 开发
+- **双向绑定**：主状态统一使用默认 `v-model`。
+- **外观与尺寸**：外观风格统一用 `variant`，尺寸统一用 `size`。
+- **无障碍命名**：`label` 属性专门用作无障碍名称（`aria-label`），不会用来控制布尔开关。
+- **内联图标**：`<AkIcon name="search" />` 直接输出内联 SVG，不依赖页面中是否存在 SVG Sprite。
+- **实时 API 文档**：每个组件页的「Vue API」表格直接从组件的 TypeScript 类型与注释自动提取，与代码始终同步。
+
+## 本地开发与预览
+
+在本仓库开发组件时，可以使用 Storybook 直观查看组件在不同宿主（Arknights 皮肤 / Vector 2022 / 站外）下的实际表现：
 
 ```sh
-pnpm install
-pnpm storybook     # 组件工作台 :6006
-pnpm dev:docs          # 本文档站
-pnpm typecheck     # vue-tsc
+pnpm install       # 安装依赖
+pnpm storybook     # 启动 Storybook（:6006），工具栏可切换「宿主」与主题
+pnpm dev:docs      # 启动文档站
+pnpm typecheck     # TypeScript 类型检查
 ```
 
-新增组件的步骤见[贡献一个组件](/guide/contributing)。
+新增组件的完整流程请查看[贡献组件与开发规范](/guide/contributing)。

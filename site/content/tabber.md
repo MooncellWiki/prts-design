@@ -2,9 +2,9 @@
 import CssSelectors from "../.vitepress/theme/components/CssSelectors.vue";
 </script>
 
-# TabberNeue
+# TabberNeue 标签页
 
-`base/tabber.css`：编辑在正文里写的 `<tabber>`（TabberNeue 扩展）。扩展自带的滑动指示条、渐变阴影全部关掉，换成设计系统标签页的样子——细底线 + 3px 青色下划线 + 左上角选中角标（游戏内选中态），悬停浅底。页签过多时横向滚动，不显示滚动条。
+`base/tabber.css` 用于美化编辑在正文中通过 `<tabber>` 标签（TabberNeue 扩展）创建的切换面板。样式隐藏了扩展自带的滑动指示条与边缘渐变阴影，替换为与设计系统一致的外观：细底线、3px 青色选中下划线、左上角选中角标以及浅色悬停底。当页签数量较多超出宽度时，页签栏支持横向滚动且不显示多余的滚动条。
 
 ```html demo
 <div class="tabber">
@@ -17,17 +17,23 @@ import CssSelectors from "../.vitepress/theme/components/CssSelectors.vue";
 </div>
 ```
 
-示例里的切换由预览脚本模拟；MW 上是 TabberNeue 自己的脚本，皮肤只换外观。
+示例中的点击切换由文档预览脚本模拟；在 MediaWiki 站内仍由 TabberNeue 扩展自身脚本驱动，皮肤只负责视觉换肤。
 
-## 变体
+## 样式变体
 
-变体类必须和 `.tabber` 写在**同一个元素**上（选择器是 `.tabber.ak-tabber-*`）：wikitext 里写成 `<tabber class="ak-tabber-block">`，让类落到 TabberNeue 输出的 `div.tabber` 上；外面包一层 `<div class="ak-tabber-block">` 不生效。（上线前在站点的 TabberNeue 版本上确认 `class` 属性会带到输出上；带不上时由 Gadget 给 `.tabber` 补类。）
+除了默认的下划线样式外，还提供两种变体供不同版面使用：
 
-| 类 | 外观 |
+| 类名 | 外观特点 |
 |---|---|
-| （默认） | 下划线式 |
-| `ak-tabber-block` | 游戏内块状：页签浅底块，选中项黑白反转；标题栏下 2px 实线。原来的平行四边形「斜切标签页」已去掉——系统里没有斜边 |
-| `ak-tabber-boxed` | 卡片式：页签栏与面板都包进细框 |
+| （默认） | 下划线式，带青色下划线与左上选中角标 |
+| `ak-tabber-block` | 游戏内块状样式：页签为浅底矩形，选中项黑白反色，标题栏下方配 2px 实线 |
+| `ak-tabber-boxed` | 卡片盒式：页签栏与内容面板统一包裹在 1px 细框内，整块呈卡片形态 |
+
+::: warning 变体类名必须直接写在 `<tabber>` 标签上
+变体规则的选择器为 `.tabber.ak-tabber-*`，要求变体类与 `.tabber` 位于**同一个元素**上。请在 wikitext 中写成 `<tabber class="ak-tabber-block">`，让类名直接输出到 `div.tabber` 上；在外部额外套一层 `<div class="ak-tabber-block">` 不会生效。
+
+若站点当前安装的 TabberNeue 版本未将标签上的 `class` 属性透传到 `div.tabber`，可通过站点小工具（Gadget）为对应的 `.tabber` 节点补充该类名。
+:::
 
 ```html demo
 <div class="tabber ak-tabber-boxed">
@@ -36,7 +42,7 @@ import CssSelectors from "../.vitepress/theme/components/CssSelectors.vue";
 </div>
 ```
 
-模板 / 小部件里要切换内容，用设计系统的[标签页 Tabs](/components/tabs)（CSS 类 + Vue 组件，有竖排）；`<tabber>` 留给编辑直接写的正文。
+如果需要在模板或交互小部件中构建自定义标签页（包括竖排标签页或 Vue 集成），请改用设计系统的[标签页 Tabs](/components/tabs)；`<tabber>` 主要用于编辑在正文中直接编写的切换内容。
 
 ## CSS
 

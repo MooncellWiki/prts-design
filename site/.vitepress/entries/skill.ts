@@ -1,13 +1,14 @@
 import type { ComponentEntry } from "../registry";
 
-/** 方舟 · 养成与技能：材料表、技能卡 / SP 标签 / 等级选择 / 全等级表 / 参数矩阵、天赋表 / 天赋卡、游戏内富文本 */
+/** 方舟 · 技能与养成 */
 export default [
   {
     id: "materials",
     group: "arknights",
+    category: "skill",
     name: "Materials",
     zh: "材料表",
-    description: "精英化 / 技能升级 / 专精要的材料：左列阶段或等级，右列一排 40px 道具；可插横跨两列的分段说明。",
+    description: "用于展示精英化、技能升级或专精所需的养成材料，左侧列阶段，右侧排列道具图标，支持插入分段说明。",
     css: { files: ["arknights/materials.css"], status: "ready" },
     vue: { dir: "Materials", components: ["AkMaterials", "AkMaterialsRow", "AkMaterialsDivider"], status: "experimental" },
     storybook: "arknights-materials",
@@ -15,9 +16,10 @@ export default [
   {
     id: "skill",
     group: "arknights",
+    category: "skill",
     name: "Skill",
     zh: "技能卡",
-    description: "一个技能的摘要：图标（SP 类型色描边 + 底条）、名称、SP 类型 / 触发、消耗 / 初始、描述；列表 / 侧栏用，干员页正文用全等级表。",
+    description: "单个技能的紧凑摘要卡片（含图标、名称、技力标签与描述），适合列表或侧栏；完整数值请用技能全等级表。",
     css: { files: ["arknights/skill.css"], status: "ready" },
     vue: { dir: "Skill", components: ["AkSkill"], status: "experimental" },
     storybook: "arknights-skill",
@@ -25,9 +27,10 @@ export default [
   {
     id: "sp",
     group: "arknights",
+    category: "skill",
     name: "Sp",
     zh: "SP 标签",
-    description: "技力回复方式（绿自动 / 橙攻击 / 黄受击 / 灰被动）、触发方式，以及消耗 / 初始 / 持续三枚数值芯片。",
+    description: "展示技力回复类型（自动/攻击/受击/被动）、触发方式，以及消耗、初始与持续时间三项数值标记。",
     css: { files: ["arknights/sp.css"], status: "ready" },
     vue: { dir: "Sp", components: ["AkSp", "AkSpTrigger", "AkSpValue"], status: "experimental" },
     storybook: "arknights-sp",
@@ -35,9 +38,10 @@ export default [
   {
     id: "skill-levels",
     group: "arknights",
+    category: "skill",
     name: "SkillLevels",
     zh: "技能等级选择",
-    description: "1–7 级 + 专精 Ⅰ–Ⅲ 的单选条。只给需要「当前等级」的场合（高亮全等级表的一行 / 钉住参数矩阵的一列）。",
+    description: "涵盖 1–7 级与专精 Ⅰ–Ⅲ 的单选条，可与技能表或参数矩阵联动，用于切换当前查看的等级。",
     css: { files: ["arknights/skill-levels.css"], status: "ready" },
     vue: { dir: "SkillLevels", components: ["AkSkillLevels"], status: "experimental" },
     storybook: "arknights-skilllevels",
@@ -45,9 +49,10 @@ export default [
   {
     id: "skill-sheet",
     group: "arknights",
+    category: "skill",
     name: "SkillSheet",
     zh: "技能全等级表",
-    description: "干员页正文的技能：一张表列完 1–7 级 + 专精 Ⅰ–Ⅲ，初始 / 消耗 / 持续按列对齐，同现网 prts.wiki。",
+    description: "干员页标准的技能数值表格，逐行展开 1–7 级与专精 Ⅰ–Ⅲ 的描述及技力参数。",
     css: { files: ["arknights/skill-sheet.css", "arknights/table-numerals.css"], status: "ready" },
     vue: { dir: "SkillSheet", components: ["AkSkillSheet"], status: "experimental" },
     storybook: "arknights-skillsheet",
@@ -55,9 +60,10 @@ export default [
   {
     id: "skill-matrix",
     group: "arknights",
+    category: "skill",
     name: "SkillMatrix",
     zh: "技能参数矩阵",
-    description: "全等级表的另一种对比法：描述只写一遍，参数一行一个、等级一列一个，有变化的格子才亮；悬停 / 钉住一列看该级数值。",
+    description: "更紧凑的技能数值对比视图：描述只写一遍，随等级变化的参数按行展开，悬停或点击某列即可联动查看。",
     css: { files: ["arknights/skill-matrix.css"], status: "ready" },
     vue: { dir: "SkillMatrix", components: ["AkSkillMatrix"], status: "experimental" },
     storybook: "arknights-skillmatrix",
@@ -65,9 +71,10 @@ export default [
   {
     id: "talent-table",
     group: "arknights",
+    category: "skill",
     name: "TalentTable",
     zh: "天赋条件表",
-    description: "干员页正文的天赋：一张表列完各精英阶段 / 模组等级下的效果；表头开关切潜能加成、标出算法。",
+    description: "以表格呈现天赋在各精英阶段或模组等级下的效果，并内置潜能加成与算法标记切换开关。",
     css: { files: ["arknights/talent-table.css"], status: "ready" },
     vue: { dir: "TalentTable", components: ["AkTalentTable", "AkCalc"], status: "experimental" },
     storybook: "arknights-talenttable",
@@ -75,9 +82,10 @@ export default [
   {
     id: "talent",
     group: "arknights",
+    category: "skill",
     name: "Talent",
     zh: "天赋卡",
-    description: "一个天赋的摘要：名称 + 解锁条件 + 描述，左侧强调色条。列表 / 侧栏用，干员页正文用条件表。",
+    description: "单个天赋的简明摘要卡片，适合放进列表或侧栏；干员页正文建议使用天赋条件表。",
     css: { files: ["arknights/talent.css"], status: "ready" },
     vue: { dir: "Talent", components: ["AkTalent"], status: "experimental" },
     storybook: "arknights-talent",
@@ -85,9 +93,10 @@ export default [
   {
     id: "rich-text",
     group: "arknights",
+    category: "skill",
     name: "RichText",
     zh: "游戏内富文本",
-    description: "技能 / 天赋 / 关卡描述里的 <@ba.vup> 这类标记 → .ak-rt-* 配色；Vue 版直接解析游戏原始标记与 blackboard 占位符。",
+    description: "渲染游戏技能与天赋描述中的配色标签和术语提示；Vue 版可直接解析游戏原始标记与数值占位符。",
     css: { files: ["arknights/rich-text.css"], status: "ready" },
     vue: { dir: "RichText", components: ["AkRichText"], status: "experimental" },
     storybook: "arknights-richtext",

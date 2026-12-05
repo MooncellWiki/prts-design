@@ -3,17 +3,19 @@ title: 档案类卡片 Archive
 component: archive
 ---
 
-干员密录 / 悖论模拟 / 未获得时档案——现网那几张「————xx」折叠 wikitable 的替身。与[档案](/arknights/dossier)同一张脸，多了面板头（左青条 + 小标 + 标题 + 紧跟标题的解锁条件）和页脚。
+档案类卡片用于展示「干员密录」「悖论模拟」和「未获得时档案」等内容，用来替代现网里以 `Template:干员密录`、`Template:悖论模拟` 等实现的折叠 `wikitable`。它与[档案 Dossier](/arknights/dossier) 保持一致的视觉风格，并额外提供了面板头部与页脚区域：头部包含左侧青色强调条、眉题小标、标题以及紧跟在标题后的解锁条件，页脚用于放置阅读入口、关联关卡或奖励信息。
 
-写法参考 Naive UI 的 `n-card`：`title` + 默认插槽（正文）+ `#footer`（页脚）。解锁条件是纯文本时用 `unlock`，要放精英阶段 / 信赖 / 关卡号时用 `#unlock` 插槽；前面的小标默认「解锁条件」，用 `unlock-label` 改写，传空串不出（密录 / 悖论模拟的条件本身就是「精英化图标 Lv.1 · 信赖图标 50%」）。
+在 Vue 中使用时，通过 `title` 设置标题，在默认插槽中填写正文段落，并在 `#footer` 插槽中放置页脚内容。解锁条件如果是纯文本，可以直接传给 `unlock`；如果需要包含精英阶段图标、信赖度或关卡编号等富内容，则改用 `#unlock` 插槽。条件前方的引导标签默认显示为「解锁条件」，可以通过 `unlock-label` 修改，传入空字符串即可隐藏——例如密录或悖论模拟的解锁条件本身已由图标与数值组成，无需额外加前缀文字。
 
 ## 未获得时档案
 
 @demo Archive/Intel
 
-## 干员密录 · 悖论模拟
+## 干员密录与悖论模拟
 
-页脚放阅读 / 关卡 / 首通奖励；「小标 + 内容」成对的包一层 `.ak-archive__group`，窄屏放不下时整组换行，小标不会单独留在上一行。`AkArchivePlay` 是页脚里那块黑底「阅读 / 播放」：有 `href` 时是链接（去密录页），没有时是按钮。
+页脚通常用来放置阅读按钮、关联关卡和首次通关奖励。如果某项信息由「小标 + 内容」成对构成，建议用 `.ak-archive__group` 包裹这一组内容：窄屏下空间不足时，整组会一起换行，避免小标单独留在上一行。
+
+页脚中的深底「阅读 / 播放」操作块由 `AkArchivePlay` 提供。传入 `href` 时它会渲染为链接，用于跳转到密录页面；不传 `href` 时则渲染为按钮，方便绑定点击事件。
 
 @demo Archive/Record
 
@@ -28,5 +30,11 @@ component: archive
 <PropsTable of="AkArchivePlay" />
 
 ## CSS 实现
+
+在纯 HTML 或 Wiki 模板中使用时，最外层容器为 `.ak-archive`，内部依次放置三部分结构：
+
+- **卡片头部 `.ak-archive__head`**：按顺序放入可选的眉题 `.ak-archive__kicker`、标题 `.ak-archive__title` 以及解锁条件 `.ak-archive__req`。
+- **卡片正文 `.ak-archive__body`**：内部的 `<p>` 标签自带 `white-space: pre-line`，可直接保留游戏原文中的换行。
+- **可选页脚 `.ak-archive__foot`**：成对的标签与内容放进 `.ak-archive__group`；阅读或播放入口使用 `.ak-archive__play`，链接和按钮标签均可直接套用。
 
 <CssClasses :files="['arknights/archive.css']" />

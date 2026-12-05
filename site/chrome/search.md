@@ -5,81 +5,85 @@ import SkinFrame from "../.vitepress/theme/components/SkinFrame.vue";
 
 # 搜索面板
 
-参考 Citizen 的 Command Palette（starcitizen.tools）：搜索不是页眉里的一条输入框，而是一块**居中悬浮的「终端窗口」**——直角、顶部 3px 青条、56px 输入行、`--ak-bg-overlay` 遮罩 + 2px 模糊。不做 Vector 式的页眉内下拉建议：页眉是玻璃底，下拉在毛玻璃上叠层次会脏；居中面板用一层遮罩把注意力收拢，也天然适配手机（8px 边距的全宽卡片）。
+参考 Citizen 的 Command Palette 设计，搜索功能采用**居中悬浮的「终端窗口」**，带有直角边框、顶部 3px 青色色条、56px 输入行以及 `--ak-bg-overlay` 遮罩和 2px 背景模糊。相比直接挂在页眉下方的下拉建议框，居中面板不会与半透明黑玻璃页眉叠出杂乱层次，能更好地收拢注意力，同时天然适配手机端全宽卡片。
 
-核心 `packages/css/src/search-palette.js`（皮肤与预览共用，纯 DOM，不引 Vue / Codex）；样式 `chrome/search-palette.css`；页眉里的触发器在 `chrome/header.css`。
+核心脚本 `packages/css/src/search-palette.js` 基于原生 DOM 编写，不依赖 Vue 或 Codex，皮肤与预览站共用；面板样式位于 `chrome/search-palette.css`，页眉触发器位于 `chrome/header.css`。
 
-<SkinFrame :height="640" state="palette" caption="空查询：最近访问 + 快捷入口（取侧栏「通用」组前几项）" />
+<SkinFrame :height="640" state="palette" caption="空查询状态：展示最近访问记录与快捷入口（读取侧栏首个门户前几项）" />
 
-<SkinFrame :height="640" state="palette" query="yh" caption="输入 yh：本地即时索引按拼音首字母整词命中「银灰」（精确命中 → 预先高亮），结果带头像 / 职业 / 稀有度；末尾固定一行「全文搜索」" />
+<SkinFrame :height="640" state="palette" query="yh" caption="输入 yh：本地索引按拼音首字母精确命中「银灰」并自动高亮，末尾固定提供全文搜索" />
 
-## 渐进增强
+## 渐进增强机制
 
-mustache 先渲染真表单 `form.ak-header__search#searchform > #searchInput`，无 JS 时直接提交到 `Special:Search`。脚本到位后：
+Mustache 模板默认输出原生搜索表单 `form.ak-header__search#searchform > #searchInput`，在无 JS 环境下可直接提交到 `Special:Search`。脚本就绪后自动完成三步升级：
 
-1. 把表单换成 `button.ak-search-trigger`——长得像输入框的按钮（`aria-haspopup="dialog"`、`aria-keyshortcuts`），点击 / 聚焦回车打开面板；
-2. 把**同一个** `<form>` 搬进面板顶部——`id` / `action` / hidden `title` / `#searchInput` 全保留，依赖 `#searchform #searchInput` 的 Gadget 不受影响，没有高亮项时回车仍是原生提交（= MW 的 Go：精确标题直达，否则全文结果页）；
-3. 接管 `/`、Ctrl / ⌘ K、accesskey F。
+1. **替换页眉触发器**：将页眉中的原生表单替换为形似输入框的按钮 `button.ak-search-trigger`（带 `aria-haspopup="dialog"` 与 `aria-keyshortcuts`），点击或聚焦按回车即可打开搜索面板；
+2. **搬运原有表单**：将**同一个 `<form>` 节点**完整迁入面板顶部，保留 `#searchform`、`action`、隐藏 `title` 字段与 `#searchInput`，依赖这些 ID 的现网小工具完全不受影响；在无高亮建议项时按回车依然触发 MediaWiki 原生 Go 跳转（精确标题直达，否则进入全文搜索页）；
+3. **接管快捷键**：绑定 `/`、`Ctrl` / `⌘ K` 与 MediaWiki `accesskey F`。
 
-## 交互
+## 键盘操作与搜索交互
 
-| 键 | 行为 |
+| 按键或前缀 | 行为说明 |
 |---|---|
-| `/` · Ctrl / ⌘ K | 打开 |
-| `↑` / `↓` | 循环高亮，首尾直接相接：最后一条 `↓` → 第一条，第一条 `↑` → 最后一条。「没有高亮项」只是起点，方向键不会绕回它——Go 的两个去向列表里都有（精确命中的那一行、末尾的「全文搜索」），继续输入也会清掉高亮。高亮行 = 左 2px 青条 + 淡青底（同侧栏当前项） |
-| `↵` | 有高亮项 → 打开它；没有 → Go（精确标题直达，否则全文结果页） |
-| `⇧` `↵` | 全文搜索 |
-| `Esc` | 有字先清空，再按关闭 |
-| `/` 开头 · `>` `#` `@` `~` | 命令列表 · 进入模式（动作 / 分类 / 用户 / 文件），模式标签是主色实底的矩形 chip |
+| `/` · `Ctrl` / `⌘ K` | 打开搜索面板（也可点击手机页眉图标 `.ak-header__search-toggle` 或使用 `accesskey F`） |
+| `↑` / `↓` | 在结果项间循环移动高亮（末项按 `↓` 回到首项，首项按 `↑` 跳到末项，不会退回「无高亮」状态）。高亮行采用 2px 青色左条与淡青底色 |
+| `↵` | 有高亮项时打开该条目；无高亮项时执行原生 Go（精确标题直达，否则全文搜索） |
+| `⌘` / `Ctrl` + `↵` | 在新标签页中打开高亮项 |
+| `⇧` `↵` | 直接执行全文搜索 |
+| `Esc` | 输入框有内容时先清空文字，再次按下关闭面板 |
+| `/` 开头 · `>` `#` `@` `~` | 呼出命令列表，或进入对应模式（`>` 动作、`#` 分类、`@` 用户、`~` 文件），模式标签以主色实底矩形展示；在空输入下按退格、`←` 或返回按钮退出模式 |
 
-**标题搜索不默认高亮第一条**——和旧 Vector 的建议下拉一样，回车去哪只取决于输入的字，而不是建议怎么排序、到没到：打「陈」回车不会因为第一条建议是「陈晖洁」就被带走，也不会在新结果到达前打开旧列表里的某一行（继续输入会立刻清掉高亮）。只有**精确命中**才预先高亮：某一行的标题（或命中的重定向 `matched`）与输入相同，或数据源给它标了 `exact: true`（本地索引的别名 / 拼音首字母整词命中，如 `yh` → 银灰）——这时回车打开的就是 Go 会去的那一页，高亮只是把去向提前亮出来。页脚的 `↵` 提示随之在「打开」与「前往」之间切换。命令列表与模式（动作 / 分类 / 用户 / 文件）是选择器、没有「前往」可言，仍默认高亮第一条。
+### 核心交互细节
 
-结果标题里**命中的片段加粗、其余常规**（搜「灰」→ 银**灰**）。匹配是标题里任意位置，不只是前缀，所以不用 Codex「已输入常规、补全加粗」那套——它只在前缀补全时读得通。没有命中片段的行（最近访问、命令、别名 / 拼音命中）整条保持标题字重。
+- **防误跳的预高亮规则**：普通标题搜索**不默认高亮第一条**，防止用户输入「陈」按回车却意外跳去首条建议「陈晖洁」，也避免在新结果到达前误点旧列表（继续输入会立刻清空高亮）。
+  - 仅在**精确命中**时预先高亮：某行标题或命中的重定向 `matched` 与输入完全一致，或数据源标注了 `exact: true`（例如本地索引的别名或拼音首字母整词命中 `yh` → 银灰）。此时回车去向与原生 Go 一致，页脚的 `↵` 提示会在「前往」与「打开」之间自动切换。
+  - 命令列表与筛选模式属于选择器，仍默认高亮第一条。
+- **命中片段加粗**：由于匹配可能出现在标题任意位置而非仅前缀，结果标题对**命中的文本片段加粗**、其余保持常规字重（例如搜「灰」展示为「银**灰**」）。没有文本片段匹配的条目（最近访问、命令、纯拼音或别名命中）整行维持标题常规字重。
+- **空查询与单主动作**：空查询时展示最近访问（`localStorage['akds-recent']`，最多存 8 条，包含标题、链接、描述与缩略图）、操作提示与快捷入口（读取侧栏首个门户 `#p-navigation`）。结果行只将「打开」作为唯一主动作，不额外为每行附加「编辑」按钮；仅最近访问条目提供「移除 ×」按钮（桌面端始终占位并在高亮时显形，避免右侧元数据跳动）。
+- **空模式提示**：进入某个模式但尚未输入关键字、且数据源无可列项时（例如 `~` 文件模式，或在无分类页面进入 `#` 分类模式），列表区显示该模式的说明文案 `desc`，而不误报「没有标题匹配」。
 
-`⌘` / `Ctrl` `↵` 在新标签打开；模式里退格清空输入 / `←` / 返回键退出模式。打开的途径还有手机上页眉的图标按钮 `.ak-header__search-toggle` 与 accesskey F；关闭还有点遮罩、选中结果，手机 / 触屏上另有右上角的「取消」——桌面不放关闭按钮：页脚有随状态变的 `Esc` 提示，而一个长得像键帽、点下去却和按键不一样（按键是有字先清空）的按钮只会让人困惑。空查询时是最近访问（`localStorage['akds-recent']`，最多 8 条，只存标题 / 地址 / 描述 / 缩略图）+ 提示 + 快捷入口（取侧栏首个门户 `#p-navigation`）。行内动作只给最近访问一个「移除 ×」（始终占位、高亮时才显形，右侧元数据不跳；触屏上常显）；**不放** Citizen 那种每行「编辑」——面板里唯一的主动作是「打开」。
+## 触屏适配与无障碍
 
-鼠标 / 触控笔悬停会高亮所在行，手指点按不会——点按时浏览器先补发一次 move，行一高亮「移除 ×」就在指尖下显形，紧跟着的 click 正好点中它。触屏（`hover: none` + `pointer: coarse`）因此改成 × 常显、36px 见方：点得到的就是看得到的。
+- **触屏防误触**：鼠标与触控笔悬停会高亮所在行，但手指点按不会触发悬停高亮——移动端点击时浏览器常先补发一次 `mousemove`，若因此临时弹出「移除 ×」，紧随其后的点击会误删记录。因此触屏设备（`hover: none` 且 `pointer: coarse`）改为直接常显 `36px` 见方的「移除 ×」，所见即所点。
+- **手机端精简排布**：触屏隐藏键盘快捷键提示，并在右上角提供「取消」按钮（桌面端由页脚动态 `Esc` 提示替代）。`≤ 639px` 时面板距屏幕两侧留 `8px` 边距，结果行省去类型标签与英文副标。
+- **无障碍（ARIA）**：面板标记 `role="dialog"` 与 `aria-modal="true"`，输入框标记 `role="combobox"`。焦点始终停留在输入框中，通过 `aria-activedescendant` 向读屏器播报当前高亮项，结果总数由 `aria-live` 区域朗读。点击结果行或面板空白区域不会夺走焦点；若焦点意外落到面板外，按键仍归面板处理并将焦点拉回输入框。`Tab` 在面板内循环，关闭后焦点交还触发按钮。
+- **状态类**：`.has-query`（输入框有字）、`.has-mode`（处于模式中）、`.is-loading`（请求中）、`.is-closing`（关闭过渡）。
 
-模式里还没输入字、数据源也没有可列的东西时（`~` 文件；`#` 分类遇到没有分类的页面），列表位置显示该模式的说明 `desc`，不是「没有标题匹配」。
+<SkinFrame :width="390" :height="720" state="palette" query="陈" caption="390px 手机视图：页眉搜索收成图标，点击展开全宽搜索卡片并在右上角提供「取消」" />
 
-触屏不显示键位提示；≤639 面板贴边 8px、结果行省掉类型标签与英文副标；右上角的「取消」只在手机（≤639）和触屏上出现。
+## MediaWiki 接入与数据源
 
-### 可访问性
+MediaWiki 环境下的数据源由 `skin/resources/search-providers.js` 提供（预览站使用 `preview/search-mock.js`），与核心脚本同属 `skins.akds.js` 模块。`search(q, signal)` 返回分组数组 `{ id, label, en, items }[]`：
 
-- 面板 `role="dialog"` + `aria-modal`；输入框 `role="combobox"`，焦点始终留在输入框里，高亮项经 `aria-activedescendant` 播报；结果条数由 `aria-live` 区域念出。在面板里点结果行或非控件的地方（分组标题、快捷入口旁的空白、页脚）不夺焦；焦点万一落到面板外，按键仍归面板并把焦点拉回输入框。
-- `Tab` 在面板内循环；关闭后焦点回到触发器。
-- 触发器是 `<button>`，带 `aria-haspopup="dialog"` 与 `aria-keyshortcuts`。
-
-状态类：`.has-query`（有字）· `.has-mode`（在模式里）· `.is-loading`（结果在路上）· `.is-closing`（关闭动画）。
-
-## 在 MediaWiki 里
-
-MW 侧的数据源是 `skin/resources/search-providers.js`（与核心同在 `skins.akds.js` 模块里），预览用 `preview/search-mock.js`。数据源 `search(q, signal)` 返回分组 `{ id, label, en, items }[]`：
-
-| 层 | 来源 | 说明 |
+| 数据层 | 来源接口 | 说明 |
 |---|---|---|
-| 标题搜索 | `GET /rest.php/v1/search/title?q=&limit=10` | 与 Vector 2022 / Citizen 相同；缩略图要 PageImages、描述要 ShortDescription / Description2（PRTS 可用 <code v-pre>{{SHORTDESC:…}}</code> 补）；`matched_title` 只在「别名式重定向」时显示，同时作为 `matched` 交给核心判断精确命中 |
-| 本地即时索引（可选） | `mw.hook('akds.search.local').fire(fn)` 注入 `fn(q) → Group[]`（Skin:Arknights：`mw.hook('skin.arknights.search')`） | 干员 / 道具 / 关卡 JSON（Cargo 定时导出到 `MediaWiki:*.json`，或 API 缓存到 IndexedDB），支持拼音首字母 / 别名、0 网络等待，还能给结构化元数据（职业图标、稀有度）——预览里 `yh` → 银灰、`nts` → 能天使演示的就是这一层 |
-| `>` 动作 | 本页菜单 `#p-views #p-cactions #p-tb #p-personal` + 常用特殊页面 | 同 Citizen「从页面菜单拉动作」 |
-| `#` 分类 | 空查询：本页所属分类（`prop=categories`）；有字：`list=prefixsearch&psnamespace=14` | |
-| `@` 用户 · `~` 文件 | `list=allusers&auprefix=` · `generator=prefixsearch&gpsnamespace=6&prop=pageimages` | 文件模式空查询不发请求：`gpssearch` 是必填参数，空串会被 API 以 `missingparam` 拒掉 |
-| 兜底 | `Special:Search?search=q&go=Go` / `…&fulltext=1` | 没有高亮项时回车 → Go；`⇧` `↵` 与末尾固定行 → 全文 |
+| **标题搜索** | `GET /rest.php/v1/search/title?q=&limit=10` | 与 Vector 2022 / Citizen 相同；缩略图依赖 PageImages，简介依赖 ShortDescription 或 Description2（PRTS 可用 <code v-pre>{{SHORTDESC:…}}</code> 补充）；`matched_title` 仅在别名式重定向时展示，并作为 `matched` 参与精确命中判定 |
+| **本地即时索引（可选）** | `mw.hook('akds.search.local').fire(fn)` 注入 `fn(q) → Group[]`（线上 Skin:Arknights 钩子名为 `mw.hook('skin.arknights.search')`） | 可接入干员、道具、关卡 JSON（由 Cargo 定时导出到 `MediaWiki:*.json` 或缓存到 IndexedDB），实现零网络等待的拼音首字母与别名检索，并附带职业图标与稀有度元数据（如上方预览的 `yh` → 银灰、`nts` → 能天使） |
+| **`>` 动作** | 读取本页菜单 `#p-views`、`#p-cactions`、`#p-tb`、`#p-personal` 与常用特殊页面 | 将当前页面的操作入口转化为可搜索命令 |
+| **`#` 分类** | 空查询查本页所属分类（`prop=categories`）；有输入查前缀（`list=prefixsearch&psnamespace=14`） | 快速浏览当前页分类或跳转全站分类 |
+| **`@` 用户 · `~` 文件** | `list=allusers&auprefix=` · `generator=prefixsearch&gpsnamespace=6&prop=pageimages` | 文件模式空查询时不发请求（`gpssearch` 为必填参数，空串会返回 `missingparam` 错误） |
+| **兜底提交** | `Special:Search?search=q&go=Go` 与 `…&fulltext=1` | 无高亮项按回车触发 Go；`⇧ ↵` 或点击列表末行进入全文搜索 |
 
-::: warning 核心的 searchSuggest 要关掉
-核心的 `mediawiki.page.ready` 会在搜索框**聚焦时**懒加载 `mediawiki.searchSuggest`，它在 `#searchInput` 上挂旧式建议下拉——面板把这个输入框搬进了自己里面，不关掉就会在面板里再画一份列表。和 Vector 2022 一样，在 `SkinPageReadyConfig` 钩子里把 `search` 开关置 `false`（Skin:Arknights 的 `SkinHooks::onSkinPageReadyConfig()`，只在面板开启时）。**不是** `Skin::getDefaultModules()`：1.43 里那里的 `search` 组本来就是空的，覆盖它没有效果。退而求其次可以在 `search-providers.js` 里检测到 `mediawiki.searchSuggest` 时把 `#searchInput` 的 `id` 换掉，但那样依赖 `#searchInput` 的 Gadget 就不兼容了。
+::: warning 必须关闭核心自带的 mediawiki.searchSuggest
+MediaWiki 核心的 `mediawiki.page.ready` 会在搜索框**聚焦时**懒加载 `mediawiki.searchSuggest`，在 `#searchInput` 下方绘制旧式下拉框。由于搜索面板复用了原 `#searchInput`，若不关闭就会在面板内部叠出第二份建议列表。
+
+正确做法与 Vector 2022 一致：在启用搜索面板时，通过 `SkinPageReadyConfig` 钩子将 `search` 开关置为 `false`（如 Skin:Arknights 的 `SkinHooks::onSkinPageReadyConfig()`）。**切勿**尝试通过 `Skin::getDefaultModules()` 移除——MediaWiki 1.43 中该钩子的 `search` 分组本来就是空的，覆写它不会生效。
 :::
 
-- **开关**：`$wgAKDSSearchPalette = false` 关掉面板、保留原表单（要让 JS 读到，需在 `ResourceLoaderGetConfigVars` 钩子里输出 `wgAKDSSearchPalette`）。文案全部走 `akds-search-*` 消息（i18n 已含 zh-hans / en）。Skin:Arknights 里对应 `$wgArknightsSearchPalette`、`arknights-search-*` 消息；本地索引的钩子叫 `mw.hook('skin.arknights.search')`，最近访问存 `localStorage['arknights-search-recent']`，面板整包拆成 `skins.arknights.search` 模块按需加载（悬停预取、聚焦 / 按键时加载并打开），空态的快捷入口由 `MediaWiki:Arknights-search-shortcuts` 决定，`$wgArknightsSearchIndex` 把 Cargo 表做成带服务端拼音的本地索引——细节见其 README「搜索」一节。
-- **体积**：`search-palette.js` ≈ 35KB 未压缩（含注释；gzip ≈ 11KB），可以拆成独立 RL 模块，在触发器 hover / focus 时 `mw.loader.using` 预取（Citizen 的做法）。
-- **待办**：`/ns:` 命名空间模式（REST 标题搜索本身支持 `模板:xx` 前缀，优先级低）；Related（RelatedArticles）；Cargo 查询模式；拆模块做 intent prefetch。
+::: details 配置开关、线上皮肤定制与按需加载
+- **开关与多语言消息**：设置 `$wgAKDSSearchPalette = false` 可关闭搜索面板、保留原生表单（需通过 `ResourceLoaderGetConfigVars` 钩子导出为 `wgAKDSSearchPalette`）。界面文案统一使用 `akds-search-*` 系统消息（已内置 `zh-hans` 与 `en`）。
+- **线上皮肤 Skin:Arknights 对应配置**：
+  - 开关与消息：`$wgArknightsSearchPalette` 与 `arknights-search-*`；
+  - 本地索引与存储：钩子为 `mw.hook('skin.arknights.search')`，最近访问存于 `localStorage['arknights-search-recent']`，`$wgArknightsSearchIndex` 可将 Cargo 表自动导出为带服务端拼音的本地索引；
+  - 快捷入口与按需加载：空态快捷入口读取 `MediaWiki:Arknights-search-shortcuts`；整套面板拆分为独立模块 `skins.arknights.search`，悬停触发器时预取，聚焦或按快捷键时加载并打开。
+- **体积与后续规划**：`search-palette.js` 未压缩约 `35KB`（gzip 约 `11KB`），推荐在接入时拆为独立 ResourceLoader 模块，利用 `mw.loader.using` 在悬停或聚焦触发器时预加载。后续计划扩展 `/ns:` 命名空间模式、RelatedArticles 关联推荐与 Cargo 查询模式。
+:::
 
-<SkinFrame :width="390" :height="720" state="palette" query="陈" caption="390：手机上页眉的搜索收成图标，面板是全宽卡片" />
+## DOM 结构与 CSS 参考
 
-## 结构
+面板 DOM 由脚本动态生成，以下类名为样式契约：
 
-由 JS 生成，类名即契约：
-
-```
+```text
 .ak-palette-backdrop
 .ak-palette[role=dialog]
   __head    [__back] __icon [__chip] form.__form > input#searchInput  [__clear] __close  __loading
@@ -87,8 +91,6 @@ MW 侧的数据源是 `skin/resources/search-providers.js`（与核心同在 `sk
                       | __empty( __empty-title __empty-desc __shortcuts )
   __foot    __foot-left  __hints > span > kbd.ak-kbd
 ```
-
-## CSS
 
 <CssClasses :files="['chrome/search-palette.css']" />
 

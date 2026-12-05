@@ -1,101 +1,138 @@
-# 贡献一个组件
+# 贡献组件与开发规范
 
-一个组件由这几样东西组成，放在固定位置：
+欢迎参与 PRTS Design 的组件开发与样式维护。本页介绍新增一个组件的完整流程、CSS/Vue 编码约定、仓库结构以及改完样式后的验证方法。
 
-```
-packages/css/src/<层>/<组件>.css       CSS 实现（唯一的样式来源）；在该层 index.css 里按顺序 @import
+## 一个组件包含哪些文件
+
+每个组件由以下五个固定位置的文件组成：
+
+```text
+packages/css/src/<分层>/<组件>.css         纯 CSS 实现（唯一样式来源），并在同层 index.css 引入
 packages/vue/src/components/<Name>/
-  Ak<Name>.vue                          Vue 实现：只输出结构 + 状态 + 可访问性，不写样式
-  Ak<Name>.stories.ts                   Storybook：Playground（args）+ 每个示例一条
-  demos/*.vue                           示例：Storybook 与文档站共用
-site/<components|arknights>/<id>.md     文档页（或 <id>/index.md + guidelines.md + accessibility.md 三个页签）
-site/.vitepress/entries/<分组>.ts        注册一条：名字、描述、CSS 文件、Vue 组件、状态、Storybook 前缀、现网模板（registry.ts 汇总）
+  Ak<Name>.vue                             Vue 3 实现（仅负责 DOM 结构、交互与无障碍，不写样式）
+  Ak<Name>.stories.ts                      Storybook 配置（含 Playground 与各个示例）
+  demos/*.vue                              交互示例（文档站与 Storybook 共用）
+site/<components|arknights>/<id>.md        组件文档页（需要子页签时使用目录结构）
+site/.vitepress/entries/<分组>.ts          组件元数据注册（侧栏、组件总览与页头自动读取）
 ```
 
-## 步骤
+## 新增组件的 7 个步骤
 
-1. **CSS**：在 `packages/css/src/components/`（通用）或 `packages/css/src/arknights/`（游戏数据）加文件，写进该层 `index.css`，然后 `node scripts/css-order.ts --write` 同步 skin.json。类名走 BEM-lite：`.ak-{block}` `__{el}` `--{mod}`，状态 `.is-{state}` / `aria-*`。
-2. **Vue**：`defineProps` 的每个属性写一行 JSDoc——文档站的 Props 表直接读它。只拼类名、不写样式；需要交互的给 `v-model`，键盘与 ARIA 按 WAI-ARIA 模式补齐。
-   - 命名：`label` 只用于**可访问名**（字符串，作 `aria-label`），别拿来当布尔开关；布尔 prop 用正面说法（`tip={false}` 而不是 `noTip`）。
-   - 容器 + 子项的组件（标签页这类）照 Naive UI 的写法：父组件从默认插槽里读子组件的 props / 插槽自己画（`AkTabs` + `AkTabPane`），不用 provide / inject 注册——首次渲染 / SSR 预渲染就是完整的。
-3. **示例**：`demos/*.vue` 每个文件一个主题（变体 / 尺寸 / 状态 …），文件名就是 Storybook 的 story 名。
-4. **Stories**：`export const Variants: Story = { name: "变体", ...demo(VariantsDemo) };`——`name` 写在字面量里 Storybook 才读得到。
-5. **文档**：示例用独占一行的 `@demo <Name>/<Demo>`；Vue API 用 `<PropsTable of="AkX" />`；CSS 类名一览用 `<CssClasses :files="['components/x.css']" />`（自动从样式表抽取）。正文里要写现网模板名 <code v-pre>{{Cbox2}}</code> 这类双花括号时用 `<code v-pre>`——普通行内代码挡不住 Vue 插值。
-6. **注册**：在 `site/.vitepress/entries/` 对应分组的文件里加一条（`registry.ts` 汇总它们），侧栏、总览、页头都从这里来。
-7. **导出**：在 `packages/vue/src/index.ts` 导出组件（与要公开的类型）；`pnpm build` 出 `@mooncellwiki/prts-design-vue` 的 dist。
+1. **编写 CSS 样式**：在 `packages/css/src/components/`（通用组件）或 `packages/css/src/arknights/`（方舟组件）新增样式表，并在同目录的 `index.css` 中按正确位置 `@import`。完成后运行 `node scripts/css-order.ts --write` 同步到 `skin/skin.json`。
+2. **编写 Vue 组件**：
+   - 在 `defineProps` 中为每个 prop 写清楚一行 JSDoc 注释，文档站的「Vue API」表格会直接读取它。
+   - 组件内只拼接 `.ak-*` 类名，不写 `<style>`；交互型组件提供 `v-model`，并按 WAI-ARIA 规范补全键盘操作与 ARIA 属性。
+   - `label` 专门用作无障碍名称（字符串，`aria-label`），不要当作布尔开关；布尔 prop 采用正向命名（例如用 `tip: false` 而不是 `noTip: true`）。
+   - 对于「容器 + 子项」类组件（如 `AkTabs` + `AkTabPane`），由父组件直接读取默认插槽内容并渲染，避免使用 `provide/inject` 异步注册，以保证首帧渲染与 SSR 完整。
+3. **编写交互示例**：在 `demos/` 下按场景拆分示例（如 `Variants.vue`、`Sizes.vue`），文件名即为 Storybook 的 story 名。
+4. **配置 Storybook**：在 `Ak<Name>.stories.ts` 中导出各个示例（如 `export const Variants: Story = { name: "变体", ...demo(VariantsDemo) }`，`name` 必须为字符串字面量）。
+5. **编写文档页**：
+   - 使用独占一行的 `@demo <Name>/<Demo>` 嵌入实时交互示例（自动生成 Vue 与 HTML 源码页签）。
+   - 使用 `<PropsTable of="AkX" />` 自动生成 Vue API 表格。
+   - 使用 `<CssClasses :files="['components/x.css']" />` 自动提取样式类名。
+   - 正文中如果出现双花括号模板名（如 <code v-pre>{{Cbox2}}</code>），请用 `<code v-pre>` 包裹，防止被 Vue 当成插值解析。
+6. **注册组件元数据**：在 `site/.vitepress/entries/` 对应分组文件中添加条目（包含 `category`、中英文名、一句话说明、源码路径、状态等）。
+7. **导出组件**：在 `packages/vue/src/index.ts` 导出新组件与公开类型，运行 `pnpm build` 验证构建产物。
 
-## 命名与约定
+## 命名与编码约定
 
-- 前缀 `ak-`；BEM-lite：`.ak-{block}__{elem}--{mod}`；状态用 `.is-*` 或 ARIA 属性（`aria-pressed` / `aria-selected` / `aria-current` …）。
-- 数据属性驱动主题色：`data-rarity`、`data-prof`、`data-theme`、`data-color`（模组类型）。
-- 私有变量用 `--_x`（组件内部的钩子，如 `--_c` 颜色、`--_s` 尺寸），公开的只有令牌 `--ak-*`。
-- 尺寸用令牌（`--ak-space-*` …），颜色只引语义令牌，不写魔法数、不写死色值。
-- **组件不依赖 JS 也应可读**（渐进增强）。JS 只做：主题、抽屉、目录 scrollspy、页眉收起、标签页、阶段 / 等级切换、Toast、对话框、搜索面板。目录开合是纯 CSS，JS 只补「让回到顶部按钮让位（`html.ak-toc-open`）/ 浮层限高 / 手机上锁页面滚动 / 点浮层外 / Esc / 跳转后关闭」这类收尾；搜索面板是纯 JS 组件，但页眉里先渲染的是真表单，JS 到了才换成触发器——无 JS 照常提交到 `Special:Search`。
-- 整块是链接、或会被放进正文的组件，最外层标 `ak-not-prose`（见[设计理念 · prose / not-prose](/foundations/principles#prose-not-prose)）。渲染成 `<a>` 且根节点颜色不是继承色的组件，把颜色规则写到 `:hover` / `:visited` / `:active` 上（`.ak-x:is(:visited, :active) { color: … }`）：宿主与正文的 `a:visited` / `a:hover` 是 (0,1,1)，单个类压不过；`getComputedStyle` 看不到 `:visited`，`hosts` 用 CDP 强制伪类才测得到。
-- **`width: 100%` / `min-width` 的组件必须自带 `box-sizing: border-box`**（MediaWiki 没有全局 box-sizing 重置）。否则 padding 会在窄屏撑破容器；而只要有任何元素横向溢出，移动端 Chrome 就会把布局视口撑宽、整页缩小，`.ak-fab` 这类 fixed 元素被推到可见区之外。`.ak-input` / `.ak-select` / `.ak-textarea` / `.ak-stat` / `.ak-blue-band` 已处理，裸 `input` / `select` / `textarea` / `button` 由 `base/forms.css` 统一设了 border-box；闲置的提示气泡也收成 0 宽（见[文字提示](/components/tooltip)），新组件照做。
-- 形状与装饰遵守[设计理念](/foundations/principles)：直角、不斜切；色条 + 细框用 `border-image` 直角拼接（见[装饰语言 · 色条 + 细框](/foundations/decoration#色条-细框)）。
-- **组件在任何宿主上都得一样**（Arknights 皮肤 / prts.wiki 的其它皮肤 / 站外，见[在 Vue / prts-widgets 中使用](/guide/vue#样式从哪来)）。组件层（`components/` `decor/` `arknights/` `utilities.css`）随 `standalone.css` 出去，没有 `base/`、`chrome/`、字体与素材：
-  - 不依赖 body 的排版声明：需要的字体 / 字号 / 行高自己用令牌写（`--ak-font-*` / `--ak-fs-*` / `--ak-lh-*`），作用域根（`scope.css`）只给正文的那一档。
-  - 不依赖 `base/` 的规则：正文排版给标题的行高、给 `dl` 的段距、`.wikitable` 的表格样式都不算数——组件元素上要的值自己写（`.ak-skill__name` 的行高、`.ak-kv` 的外边距、`.ak-table` 的 `border-spacing` 都是这么补的）。裸控件外观（`base/forms.css`）例外：作用域在别的宿主上补了同一套（`scope.css` 第 4 段，`node scripts/css-order.ts` 逐条核对两边一致，改一边要同步改另一边）。
-  - 组件元素可能是 `h1`–`h6` 的（标题标签由调用方选的那种），规则再带一条标签限定的同义选择器 `:is(h1, h2, h3, h4, h5, h6).ak-x`（0,1,1）——宿主正文的 `.mw-body h3`（Vector 2022）是 (0,1,1)，单个类压不过。
-  - 只给读屏的文字用 `.ak-sr-only`（在 `utilities.css`，不在骨架里）。
-  - 不直接 `url()` 游戏素材：图片经皮肤的素材接口变量取（如 `var(--ak-item-bg-1, none)`，声明在 `base/skin-assets.css`），站外没有就是回退值。
+### 类名与变量
 
-## 仓库结构
+- **BEM-lite 命名**：统一前缀 `ak-`，结构为 `.ak-{block}`、`.ak-{block}__{elem}`、`.ak-{block}--{mod}`。
+- **状态表示**：优先使用原生属性与 ARIA 属性（如 `[disabled]`、`[open]`、`[aria-pressed="true"]`、`[aria-selected="true"]`），自定义状态类统一使用 `.is-*`。
+- **数据属性驱动配色**：稀有度用 `data-rarity`，职业用 `data-prof`，局部主题用 `data-theme`，模组类型用 `data-color`。
+- **公开与私有变量**：所有跨组件公开的设计变量统一使用 `--ak-*`，组件内部临时计算或覆写用的私有变量使用 `--_x`（如 `--_c`、`--_s`）。
+- **禁止硬编码色值与魔法数字**：颜色一律引用语义变量，间距与字号引用对应设计变量。
 
+### 视觉与交互底线
+
+- **渐进增强**：组件在没有 JS 的环境下也应保证内容可读、基本功能可用（例如折叠用原生 `<details>`，搜索栏先输出原生 `<form>`）。
+- **遵守几何规范**：保持直角、不做 45° 切角；同时带粗色条和 1px 细框的容器，使用 `border-image` 实现直角拼接（详见[方舟装饰元素 · 色条与细框](/foundations/decoration#色条与细框)）。
+- **防止移动端溢出**：任何设置 `width: 100%` 或 `min-width` 的组件，必须显式声明 `box-sizing: border-box`（MediaWiki 没有全局重置），避免 padding 撑宽页面导致移动端整体缩放。
+- **正确标记 `ak-not-prose`**：整块可点击或会放进 Wiki 正文的组件，最外层加上 `ak-not-prose`；如果是以 `<a>` 为根节点且自定义文字颜色的组件，需要显式把颜色规则覆盖到 `:visited`、`:hover`、`:active` 上，防止被宿主页面的链接伪类规则覆盖。
+
+### 跨宿主一致性要求
+
+由于组件样式还会通过 `standalone.css` 或 `skins.arknights.components` 运行在 Vector 2022 和站外页面（没有 `base/`、`chrome/`、字体和游戏素材），编写组件 CSS 时必须满足：
+
+- **不依赖 `body` 或 `base/` 的样式**：组件所需的字体、字号、行高、外边距和表格边框必须用变量在组件自身写明（`scope.css` 只提供正文级基准）。
+- **标题标签做好优先级防护**：如果组件允许用户自由选择 `h1`–`h6` 标签，除了单个类选择器外，请补写 `:is(h1, h2, h3, h4, h5, h6).ak-x`，避免被 Vector 2022 的 `.mw-body h3` 覆盖。
+- **屏幕阅读器隐藏文案**：统一使用 `utilities.css` 中的 `.ak-sr-only`。
+- **不直接 `url()` 写死游戏素材**：图片路径通过皮肤素材变量读取（如 `var(--ak-item-bg-1, none)`），在站外自动回退。
+
+## 仓库目录结构
+
+```text
+packages/
+  tokens/src/        设计变量源（W3C DTCG JSON5），运行 pnpm tokens 生成 tokens.css 与 tokens.json
+  css/src/           纯 CSS 样式实现：
+    tokens.css       自动生成的设计变量与主题规则（勿手改）
+    bridge-codex.css 自动生成的 MediaWiki Codex 桥接（仅 Arknights 皮肤使用）
+    scope.css        样式作用域与跨宿主隔离规则
+    fonts.css        自托管字体声明（由 scripts/fetch-fonts.py 生成）
+    base/            MediaWiki 原生内容排版、表格、表单与特殊页面样式
+    components/      通用组件样式（末尾固定为 title-reset.css 与 keyframes.css）
+    decor/           方舟装饰元素样式（斜纹、网点、角标等）
+    arknights/       方舟专属业务组件样式（末尾固定为 table-numerals.css）
+    chrome/          皮肤骨架样式（末尾固定为 responsive.css）
+    utilities.css    通用原子工具类
+    forced-colors.css Windows 高对比度强制色模式适配（组件层末尾加载）
+    index.css        皮肤全套样式总入口
+    standalone.css   独立组件包入口（npm 默认入口）
+    *.js             皮肤与预览共用的交互脚本（搜索面板、侧栏树、阅读设置、章节折叠）
+  vue/src/           Vue 3 组件实现与 demos
+skin/                MediaWiki 皮肤参考骨架
+preview/             整页样例（源文件在 _src/，由 scripts/build-preview.py 生成）
+site/                VitePress 文档站
+.storybook/          Storybook 配置
+scripts/             构建、顺序校验与现网数据抓取脚本
+e2e/                 Playwright 自动化测试（跨宿主比对 / 计算样式快照 / Storybook 巡检）
 ```
-packages/tokens/src/          令牌源（W3C DTCG JSON5）：base/ 原始色板 · 字体 · 尺寸 · 动效 · 层级 · functional/ 明暗主题 · 页眉接口 · 控件 · bridge/ Codex 桥接
-packages/tokens/build.ts      pnpm tokens：生成 packages/css/src/tokens.css + bridge-codex.css、packages/tokens/tokens.css（同一份，随令牌包发布）+ tokens.json（Style Dictionary；都不手改）
-packages/css/src/
-  tokens.css                  令牌 + 主题（含 .ak-scope[data-theme] 局部主题）；生成物
-  bridge-codex.css            Codex / MW 令牌桥接（生成物；只属于皮肤）
-  scope.css                   作用域根：body.skin-arknights / .ak-scope 的排版基线；别的宿主上把宿主环境换成皮肤上那一套
-  fonts.css · fonts/          自托管字体（scripts/fetch-fonts.py 生成）
-  base/                       L1 MW 内容样式，一块一个文件（root = html / body 基底；typography / tables / media / tabber / forms / special-pages / print …）；skin-assets.css = 皮肤的素材接口（--ak-item-bg-*，由 index.css 直接引）
-  components/                 L3 通用组件，一个组件一个文件；title-reset 在全部组件之后，keyframes 收齐 ak-* 动画
-  decor/                      L4 方舟装饰语言，一类一个文件（stripes / halftone / corner / type / glyph / inverse …）
-  arknights/                  L4 游戏数据组件（rarity / profession / op-card / item / skill / range / module / dossier / stage …）；table-numerals 最后
-  chrome/                     L2 皮肤骨架（header / keyart / sidebar / page-header / toc / footer / search-palette …；responsive 收齐断点、放最后）；demo-theme.css 示例活动主题（不进 index.css / skin.json）
-  utilities.css               工具类
-  forced-colors.css           强制色模式（最后加载）
-  index.css                   皮肤全套的汇总入口（预览 / Storybook / 文档站）：各层 index.css 按序 @import；skin.json 的逐文件列表由 scripts/css-order.ts 同步
-  standalone.css              组件入口（npm 包 @mooncellwiki/prts-design-css 的默认入口）：tokens + scope + 组件 + 工具类 + 强制色，是 index.css 的子序列
-  charinfo.css                干员页舞台的换皮草案（不接入，见 /patterns/operator）
-  search-palette.js           悬浮搜索面板核心（皮肤与预览共用；数据源由调用方注入）
-  sidebar-tree.js             侧栏多层导航（皮肤与预览共用）
-  client-prefs.js             阅读设置：偏好读写（html.<feature>-clientpref-<value>）+ 分段开关（皮肤与预览共用）
-  sections.js                 章节折叠：顶层 h2 一节一开关（皮肤与预览共用）
-  img/                        CSS 直接引用的游戏素材（道具稀有度底框）
-packages/vue/src/             Vue 实现（见上）
-skin/                         MediaWiki 皮肤：skin.json（样式模块 base / components / fonts / shell / tokens）· templates/skin.mustache · resources/（skin.js、search-providers.js + 指向 packages/css/src 的链接）· i18n/
-preview/
-  _src/                       样例站源：skeleton.html（皮肤骨架，只写一份）+ gallery-skeleton.html（跨宿主对照页的骨架，?host= 切换）+ pages/{home,operator,gallery}.html
-  *.html                      生成物（scripts/build-preview.py）：首页设计稿 · 干员页整页样例 · 跨宿主对照页
-  vendor/                     第三方原样：swiper/（首页轮播）· charinfo/（现网 Widget:CharinfoV2 快照，scripts/fetch-charinfo.py）· jquery/（3.7.1，同 MW 1.43）· vector/（Vector 2022 样式夹具，scripts/fetch-vector-css.ts 抓取，GPL，入库只作回归测试、不随站点发布）
-  assets/                     游戏图标 / 现网道具图 / 头图 / 首页素材 / 页脚徽章 …
-site/                         本文档站（VitePress）
-.storybook/                   Storybook（整页样例 story 在 pages/）
-scripts/                      fetch-*.py · fetch-vector-css.ts · build-preview.py · build-site.sh · css-order.ts · sprite-sync.ts
-e2e/                          Playwright Test：hosts / snapshots / stories 三组（配置在 playwright.config.ts；support/ 是静态服务与计算样式快照）
-```
 
-## 改 CSS 之后
+## 修改 CSS 后的验证流程
 
-重构类改动（不应改变外观的）用样式快照比对（e2e 用 Playwright 的 headless shell，第一次先 `pnpm exec playwright install --only-shell chromium`）：
+首次运行端到端测试前，先安装 Playwright 无头浏览器：
 
 ```sh
-pnpm e2e --project=snapshots -u   # 改之前：拍基准 → _verify/snapshots/（不入库）
-pnpm e2e --project=snapshots      # 改之后：逐项比对
+pnpm exec playwright install --only-shell chromium
 ```
 
-它把预览页每个元素（含伪元素）在 亮 / 暗 / 跟随系统 / 平板 / 手机 / 活动主题 下的计算样式拍下来逐项比对，不一样就列出元素 / 属性（完整列表在 `pnpm exec playwright show-report` 的附件里）。令牌由 `packages/tokens/src/` 下的 JSON5 生成：改完跑 `pnpm tokens`。
+### 1. 修改设计变量后
 
-改了组件（或 `scope.css`）之后，再核一遍它在别的宿主上是不是还一样：
+改动 `packages/tokens/src/` 中的 JSON5 源文件后，运行以下命令重新生成产物（CI 会校验生成物是否最新）：
 
 ```sh
-node scripts/fetch-vector-css.ts           # 现网 MW 升级或 Common.css 改了才要：重抓 Vector 2022 样式夹具（vector.css）与站点自定义样式（site.css）到 preview/vendor/vector/，提交
-python3 scripts/build-preview.py           # 改了 preview/_src/pages/gallery.html 时
-pnpm e2e --project=hosts                   # 对照页 preview/gallery.html 在 akds / vector / bare × 暗 / 亮 下拍快照并比对
+pnpm tokens
 ```
 
-`hosts` 以 Arknights 皮肤（`?host=akds`）为基准，每个 `[data-gallery]` 块里的元素在 Vector 2022（夹具 + `standalone.css` + 站点自定义样式 `site.css`——MW 上动态加载的模块插在 `site.styles` 之前，所以 Common.css 排在组件样式之后）与站外（只有 `standalone.css`）上必须逐属性相同，否则列出不同的元素 / 属性、用例失败；白名单写在 `e2e/hosts.spec.ts` 里、逐条注明原因（道具底框素材、正文标题的锚点偏移、Vector 自己的减弱动效规则）。静态之外再比一轮交互态：块里的链接 / 控件逐个用 CDP 强制 `:hover` / `:focus-visible` / `:visited`（快照里路径带 `[hover]` 等前缀，不含伪元素）。没覆盖的：`:active`、强制色模式、窄视口、真实的键盘焦点顺序。CI 的 e2e 流水线（`.github/workflows/e2e.yml`，与部署分开、不挡部署）每次推送 / PR 跑它，连同 Storybook 每个 story 的自检（`--project=stories`，测 `pnpm build:storybook` 构建好的 `_build/storybook`）。测试一律不出网（`e2e/support/test.ts` 在浏览器里拦下外站请求），Vector 夹具入库，CI 不访问 prts.wiki；重抓夹具（prts.wiki 的 WAF 按指纹拦非浏览器客户端，Playwright 的 headless shell 也拦，所以脚本用本机的 Google Chrome）是维护时的手动操作。浏览器里直接看：`preview/gallery.html?host=vector&theme=light`；Storybook 工具栏的「宿主」同一张表。差异多半落在：组件靠了 `base/` 的规则或 body 的继承（组件自己补声明，用令牌）、组件标题是 `h1`–`h6` 却没有标签限定的选择器、宿主的元素规则漏进组件（`scope.css` 的重置）、链接型组件的根节点颜色没写到 `:hover` / `:visited` 上。
+### 2. 重构样式时：比对计算样式快照
+
+当你进行「不应改变视觉效果」的样式重构时，可以通过计算样式快照逐元素核对差异（涵盖浅色、深色、跟随系统、平板、手机与活动主题）：
+
+```sh
+pnpm e2e --project=snapshots -u   # 修改前：采集基准快照到 _verify/snapshots/（不入库）
+pnpm e2e --project=snapshots      # 修改后：逐元素、逐属性比对差异
+```
+
+如有差异，可运行 `pnpm exec playwright show-report` 查看完整的元素与属性差异列表。
+
+### 3. 修改组件或 `scope.css` 后：校验跨宿主一致性
+
+确保同一个组件在 **Arknights 皮肤**、**Vector 2022（含现网 `Common.css`）** 和 **站外纯 HTML** 三种环境下外观完全一致：
+
+```sh
+python3 scripts/build-preview.py  # 若改动了 preview/_src/pages/gallery.html 需先重新生成
+pnpm e2e --project=hosts          # 在三种宿主 × 明暗主题 × 静态/悬停/聚焦/已访问态下逐项比对
+```
+
+日常调试也可以直接打开 `preview/gallery.html?host=vector&theme=light`，或在 Storybook 顶部工具栏切换「宿主」进行目视检查。
+
+::: details 关于跨宿主测试的白名单与常见差异排查
+- **离线运行**：端到端测试默认拦截外站请求，Vector 2022 样式夹具已保存在 `preview/vendor/vector/`。仅当现网 MediaWiki 升级或 `Common.css` 发生较大变化时，才需要手动运行 `node scripts/fetch-vector-css.ts` 重新抓取（使用本机 Chrome 绕过 WAF）。
+- **合法白名单**：极少数预期内的差异（如站外无道具底框素材、正文锚点偏移等）集中记录在 `e2e/hosts.spec.ts` 中并附原因。
+- **常见失败原因**：
+  1. 组件隐式依赖了 `base/` 或 `body` 继承样式 → 在组件内显式用变量补齐声明；
+  2. 标题组件使用 `h1`–`h6` 却未补标签限定选择器 → 加上 `:is(h1, h2, h3, h4, h5, h6).ak-x`；
+  3. 宿主全局规则渗透进组件 → 在 `scope.css` 中补充重置；
+  4. 链接型组件根节点颜色被 `:visited` / `:hover` 覆盖 → 为组件根节点显式补充伪类颜色规则。
+:::

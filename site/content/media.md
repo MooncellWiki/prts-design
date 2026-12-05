@@ -2,17 +2,21 @@
 import CssSelectors from "../.vitepress/theme/components/CssSelectors.vue";
 </script>
 
-# 缩略图与图库
+# 图片与图库
 
-`base/media.css`：`[[文件:x.png|thumb]]` 和 `<gallery>` 的输出。图片本身是内容，框只做托底：浅底 + 1px 细框、直角，图注与图片之间一道更淡的细线。
+`base/media.css` 负责美化 wikitext 中 `[[文件:x.png|thumb]]` 缩略图、`<gallery>` 图库以及嵌入图片。样式设计以图片内容为主角，外框只做克制托底——浅色背景搭配 1px 直角细框，图片与图注之间用一道更浅的细线隔开。
 
 ## 缩略图
 
-MW 1.40+ 的媒体 DOM 是 `figure[typeof="mw:File/Thumb"] > a > img + figcaption`（旧版 `.thumb` / `.thumbinner` / `.thumbcaption` 同样适配）。`|right` / `|left` / `|center` 输出 `.mw-halign-*`，左右浮动时靠内侧留 20px；放大镜图标 `.magnify` 不显示。手机（≤639）上浮动取消、图片独占一行（规则在[皮肤骨架 · 响应式](/chrome/responsive)）。
+样式同时兼容 MediaWiki 1.40+ 的新版媒体结构 `figure[typeof="mw:File/Thumb"] > a > img + figcaption` 以及旧版结构 `.thumb` / `.thumbinner` / `.thumbcaption`：
+
+- 使用 `|right`、`|left`、`|center` 对齐参数时，对应 `.mw-halign-*` 类会生效；左右浮动时，靠近正文的一侧自动保留 20px 间距。
+- 隐藏缩略图右下角默认的放大镜图标 `.magnify`，保持画面简洁。
+- 在手机端（`≤ 639px`），浮动会自动取消，缩略图改为独占一行居中显示。详见[皮肤骨架 · 响应式](/chrome/responsive)。
 
 ## 图库
 
-`<gallery>` 改成弹性布局：卡片间距 12px，不再用 MW 默认给每格写死的内联宽度（`!important` 压过去）；卡片 = 浅底细框 + 12px 灰色图注。`mode="packed"` 的格子按图片自身宽度排。
+`<gallery>` 改为弹性布局（Flexbox），卡片之间保持 12px 间距，不再受限于 MediaWiki 默认写死的内联格宽。每张图库卡片采用浅底细框，下方配 12px 灰色图注；使用 `mode="packed"` 时，各卡片会按图片自身宽高比自然排列。
 
 ```html demo
 <figure typeof="mw:File/Thumb" class="mw-halign-right" style="width:160px"><a href="#"><img src="assets/avatar/char_003_kalts_2.png" width="150" alt=""></a><figcaption>凯尔希 · 干员头像（示例图注）</figcaption></figure>
@@ -25,19 +29,27 @@ MW 1.40+ 的媒体 DOM 是 `figure[typeof="mw:File/Thumb"] > a > img + figcaptio
 <div style="clear:both"></div>
 ```
 
-## 图片
+## 图片自适应与辅助类
 
-- `.mw-file-element { max-width: 100%; height: auto }`：正文里的大图不会撑破栏宽。只管 `[[文件:]]` 嵌入图（正文、`<gallery>` 都带这个类；文件描述页的大图由核心 `filepage` 模块的 `#file img` 管），Widget / 模板直接写的 `<img>` 不碰——早先这条是全局 `img`，出过两种问题：
-  - `height: auto` 盖掉 HTML 的 `height="30px"` 属性，只靠属性定尺寸的图（CharinfoV2 舞台的 HUD 图标）变回原图大小；
-  - 百分比 `max-width` 让图的最小宽度计 0。表格自动布局按最小宽度给列分宽，只装图标的列（语音记录的播放 / 下载格）会被 `width: 100%` 的兄弟列挤成 0 宽。
+- **自适应防撑破**：`.mw-file-element` 设置了 `max-width: 100%; height: auto`，确保正文与图库中通过 `[[文件:]]` 插入的大图不会撑破栏宽。该规则**不会**作用到小工具或模板直接输出的原始 `<img>` 标签，避免误伤依赖 HTML `height="..."` 属性定高的界面图标。文件描述页的大图则继续由核心 `filepage` 模块的 `#file img` 负责。
+- **像素图防模糊**：给放大展示的小尺寸游戏图标加上 `img.ak-pixel`，启用 `image-rendering: pixelated`，保持边缘锐利不发虚。
+- **白色线稿反色**：职业、精英化、势力等游戏白色线稿图标请添加 `.ak-glyph`，在浅色主题下会自动反色以保证可见度。详见[方舟装饰元素 · 白色线稿图标](/foundations/decoration#白色线稿图标)。
 
-  文件图放进表格照样有第二种风险，而且不止 `width: 100%` 的兄弟列：兄弟列定了 px 宽时，自动布局先满足定宽列，图标列只分剩下的（`模板:剧情简介` 旁边是 120 / 620px 两列，正文栏窄于约 964px 时播放格只剩 2px，按钮整个不见）；兄弟列是长文本时按内容宽度比例分，图标列也只分到十几 px。给图标列定 `width` 不管用：定宽列放不下时一起按比例缩，`width: 52px` 的播放格在 640 宽下照样只剩 26px。要保住尺寸，得给图本身一个不依赖格子的参照：
-  - 图外套定宽的 `inline-block`：`<span style="display:inline-block;width:50px">[[文件:…|50px]]</span>`。纯行内写法，不用样式页；Minerva 有同样的 `max-width`，一并修好；
-  - 或者类 + TemplateStyles 给图 `max-width: none`（`.prts-item-icon .mw-file-element`）。压不过 Minerva 自己的规则，那边原样不动。
+::: warning 表格中的 `[[文件:]]` 图标可能被挤窄
+在自动布局表格中，如果同行的其他列设置了较大定宽或包含很长的文本，仅放置 `[[文件:]]` 图标的列（例如语音播放按钮列）可能会因 `max-width: 100%` 而被压缩到几像素宽。
 
-  皮肤层没有干净的写法：改成 `max-width: max(100%, 4rem)`，Blink 里图回到原尺寸，但算列宽时仍按 0，图会伸出格子盖到隔壁。
-- `img.ak-pixel`：像素图（小尺寸游戏图标放大）用 `image-rendering: pixelated`，不糊。
-- 游戏的白色线稿图标（职业 / 精英 / 势力）加 `.ak-glyph`，亮色主题下自动反相，见[装饰语言](/foundations/decoration#白色线稿图标-ak-glyph)。
+**给模板与表格作者的解决办法（二选一）：**
+
+1. **行内定宽包裹（推荐）**：用定宽的 `inline-block` 包住图标，例如 `<span style="display:inline-block;width:50px">[[文件:…|50px]]</span>`。无需编写 TemplateStyles，且在 Minerva 移动端皮肤下同样有效。
+2. **TemplateStyles 解除限制**：给图标外层加专用类名，并在样式表中写 `.prts-item-icon .mw-file-element { max-width: none; }`（注意此写法权重低于 Minerva 自带规则，仅对当前皮肤生效）。
+:::
+
+::: details 实现细节：为什么 `.mw-file-element` 会导致表格图标列被压缩？
+- 浏览器在计算自动布局表格的列宽时，带有百分比 `max-width` 的图片会被视为「最小宽度为 0」。
+- 当同行的兄弟列写了 `width: 100%`、定宽像素值或长段文字时，浏览器会优先满足兄弟列，留给图标列的宽度会被大幅挤压。例如在 `模板:剧情简介` 中，相邻两列分别定宽 120px 和 620px，正文栏宽度小于约 964px 时，播放按钮列会被挤到仅剩 2px。
+- 单纯给图标列 `<td>` 设置 `width: 52px` 无法解决问题：当整行定宽总和超出表格宽度时，浏览器会按比例压缩所有定宽列（在 640px 宽下仍可能缩成 26px）。
+- 这条规则也没有改用 `max-width: max(100%, 4rem)`：在 Blink 引擎中，虽然图片本身能保住尺寸，但表格算列宽时仍按最小宽度 0 计算，导致图片溢出单元格遮挡相邻列。因此最稳妥的做法仍是在模板层给图标提供定宽包裹或解除 `max-width`。
+:::
 
 ## CSS
 

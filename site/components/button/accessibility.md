@@ -5,29 +5,29 @@ component: button
 
 ## 语义
 
-- 动作用 `<button type="button">`，导航用 `<a href>`。`AkButton` 有 `href` 时自动渲染成 `<a>`。
-- 表单里的提交按钮显式写 `type="submit"`；默认是 `button`，避免意外提交。
+- 触发交互动作请使用 `<button type="button">`，页面跳转请使用 `<a href>`。为 `AkButton` 传入 `href` 时会自动渲染为 `<a>`。
+- 按钮默认 `type` 为 `button`，防止在表单内意外触发表单提交；用于提交表单的按钮请显式声明 `type="submit"`。
 
-## 名称
+## 可访问名称
 
-- 有文字的按钮，名称就是文字。
-- **只有图标的按钮必须有名称**：`AkButton` 只写 `icon`、不写文字时 `label` 必填（漏写开发时控制台会警告），同时输出 `aria-label` 与 `title`。CSS 实现里写 `<button class="ak-btn ak-btn--icon" aria-label="搜索">`。
-- 按钮里的装饰图标 `aria-hidden="true"`（`AkIcon` 不传 `label` 时自动加）。
+- 带有文字的按钮直接使用文字作为可访问名称。
+- **纯图标按钮必须提供名称**：使用 `AkButton` 只传 `icon` 而无文字时，`label` 为必填项（开发环境下漏写会在控制台发出警告），组件会同时输出 `aria-label` 与 `title`。在纯 HTML 中，请手动添加属性：`<button type="button" class="ak-btn ak-btn--icon" aria-label="搜索">`。
+- 按钮内的装饰性图标应标记 `aria-hidden="true"`（`AkIcon` 在未传 `label` 时会自动添加）。
 
-## 状态
+## 状态属性
 
-| 状态 | 输出 |
+| 状态 | 语义输出 |
 |---|---|
-| 禁用 | `<button disabled>`；链接形态用 `aria-disabled="true"` 并去掉 `href`（`<a>` 没有 `disabled`） |
-| 加载中 | `aria-busy="true"`，并不可点（`pointer-events: none`） |
-| 按钮组 | 组上 `role="group"`，一组有意义的动作时加 `aria-label`（`AkButtonGroup` 的 `label`） |
+| 禁用 | 原生按钮使用 `<button disabled>`；链接形态由于 `<a>` 没有 `disabled` 属性，会移除 `href` 并设置 `aria-disabled="true"` |
+| 加载中 | 设置 `aria-busy="true"`，并通过 `pointer-events: none` 阻止重复点击 |
+| 按钮组 | 容器带有 `role="group"`；当一组按钮构成有意义的操作集合时，通过 `AkButtonGroup` 的 `label` 添加 `aria-label` |
 
 ## 键盘与焦点
 
-- `Tab` 聚焦，`Enter` / `Space` 触发（原生 `<button>` 行为）。
-- 焦点环：`2px solid var(--ak-focus)`、外偏 2px，两套主题下对比都足够；不要去掉 `outline`。
+- 依托原生 `<button>`，支持按 `Tab` 聚焦、按 `Enter` 或 `Space` 触发。
+- 键盘聚焦时显示 `2px solid var(--ak-focus)`、外偏 2px 的焦点环，在浅色与深色主题下均有充足对比度；编写自定义样式时请勿移除 `outline`。
 
-## 对比度与尺寸
+## 对比度与触控尺寸
 
-- 大号 UI 文字 / 按钮 ≥ 3:1（见[可访问性 · 对比度](/foundations/accessibility#对比度)）；各变体在两套主题下都满足。
-- 触控目标 ≥ 36px（默认高度）；`xs` / `sm` 只用在密集的桌面表格里。
+- 按钮与大号 UI 文字的对比度要求 ≥ 3:1（详见[无障碍规范 · 色彩对比度](/foundations/accessibility#色彩对比度)），所有按钮变体在两套主题下均已达标。
+- 常规触控目标高度建议 ≥ 36px（即默认尺寸）；`xs` 和 `sm` 仅适合空间紧凑的桌面数据表格。

@@ -3,29 +3,35 @@ title: 职业 / 分支 Profession
 component: profession
 ---
 
-职业、分支图标都是 torappu 解包的游戏原图（`profession_large_hub` / `ui_sub_profession_icon_hub`）：白色图形，暗色主题原样、亮色主题由 CSS 反相为黑（`--ak-glyph-filter`），不用准备两套图。图片地址由调用方传。
+用于展示《明日方舟》八大职业及各职业分支的游戏原图图标，素材来源于游戏解包图集 `profession_large_hub` 与 `ui_sub_profession_icon_hub`。原图均为白色线稿：在深色主题下直接原样显示，在浅色主题下通过 CSS 变量 `--ak-glyph-filter` 自动反相为黑色，无需准备两套图片资源。图片地址由调用方传入，线稿反相机制详见[装饰 · 白色线稿图标](/foundations/decoration#白色线稿图标)。
 
 ## 八大职业
 
-写了 `name` 就作图标的 `alt`，并默认作悬停提示（`tip` 可改写，`tip=false` 关掉）；不写 `name` 是装饰图标——旁边已经有文字时这么用。
+传入 `name` 后，组件会将其作为图标的 `alt` 文本，并默认用作悬停提示。你可以通过 `tip` 自定义提示内容，或设 `tip=false` 关闭提示。如果不传 `name`，组件会将其视为纯装饰图标，适合旁边已经写明职业名称的场景。
 
 @demo Profession/Professions
 
-## 尺寸 · 外观
+## 尺寸与外观
 
-`sm` 22 · 默认 32 · `lg` 48 · `xl` 72（px 边长），图占 82%。`box` 深底白图，两套主题不变（同游戏内）；`outline` 加 1px 描边。
+`AkProfession` 提供四档尺寸：`sm` 为 22px，默认为 32px，`lg` 为 48px，`xl` 为 72px，图标主体占容器边长的 82%。
+
+外观提供两种修饰项：`box` 会为图标加上固定的深色底块并保持白色图形，在明暗双主题下与游戏内效果一致；`outline` 会为容器添加 1px 描边。
 
 @demo Profession/Variants
 
-## 分支 · 带文字
+## 分支与图文标签
 
-`AkProfessionLabel` 输出 `.ak-prof-label`：图标 + 中文名 + Bender 英文小字（`en`），`href` 让名字成为链接——干员页「特性」的分支格就是它。`src` 默认画成分支图标（`AkProfession branch` = `.ak-subprof`，26px、图占 90%）；要职业图标等别的写法时放进 `#icon` 插槽。表格里只要一枚分支图标时直接用 `<AkProfession branch>`。
+`AkProfessionLabel`（对应样式类 `.ak-prof-label`）用于将图标、中文名与英文小字组合在一起。英文名通过 `en` 传入，使用 Bender 字体显示；传入 `href` 可将名称变为链接。干员页面「特性」一栏中的分支格正是采用该组件。
+
+传入 `src` 时，`AkProfessionLabel` 默认按分支图标渲染（即 `<AkProfession branch>`，对应 `.ak-subprof`，容器 26px 见方、图标占比 90%）。如果希望换成职业图标或其他自定义内容，可通过 `#icon` 插槽覆盖。如果在表格中只需要单独放一枚分支图标，直接使用 `<AkProfession branch>` 即可。
 
 @demo Profession/Branch
 
 ## 职业色
 
-8 个职业各有一枚图表 / 筛选高亮用的颜色（非官方，社区常用配色降饱和）：容器写 `data-prof="pioneer | warrior | tank | sniper | caster | medic | support | special"` 得到 `--ak-p`，或直接用 `--ak-prof-<职业>`。
+系统为八大职业各提供了一组低饱和度配色，用于图表区分或筛选高亮。这套配色源自社区常用习惯，并非游戏官方色值。
+
+在任意容器上添加 `data-prof` 属性，子元素即可直接引用变量 `--ak-p`，也可以在样式中直接使用 `--ak-prof-<职业>`。支持的取值包括：`pioneer`（先锋）、`warrior`（近卫）、`tank`（重装）、`sniper`（狙击）、`caster`（术师）、`medic`（医疗）、`support`（辅助）和 `special`（特种）。
 
 ```html demo
 <div class="ak-flex ak-wrap ak-gap-2">
@@ -51,5 +57,7 @@ component: profession
 <PropsTable of="AkProfessionLabel" />
 
 ## CSS 实现
+
+在纯 HTML 或 MediaWiki 模板中，职业图标使用 `.ak-prof` 包裹 `<img>`，可组合 `.ak-prof--sm` / `--lg` / `--xl` 切换尺寸，以及 `.ak-prof--box`、`.ak-prof--outline` 切换深色底块或描边；分支图标使用 `.ak-subprof`。图文标签使用 `.ak-prof-label`，其中的英文副标题放入 `.ak-en` 元素。游戏原图的路径约定见[图标 · 游戏图标](/foundations/icons#游戏图标)。
 
 <CssClasses :files="['arknights/profession.css']" />

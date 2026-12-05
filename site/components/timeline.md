@@ -3,17 +3,17 @@ title: 时间线 Timeline
 component: timeline
 ---
 
-左侧一条 2px 竖线 + 菱形节点的时间序列：版本记录、活动排期、剧情节点。节点空心 = 未到 / 普通，主色实心 = 已发生（`done`）或当前（`active`）。时间用 Bender 小字压在标题上方。
+时间线通过左侧 2px 竖线与菱形节点按顺序呈现时间事件，适用于版本更新记录、活动排期与剧情节点。空心菱形表示普通或未发生节点，主色实心菱形表示已完成（`done`）或当前节点（`active`）；时间采用小号 Bender 字体排在标题上方。菱形属于系统的源石母题之一，详见[设计理念 · 菱形：源石母题](/foundations/principles#菱形-源石母题)。
 
-## 基本
+## 基本用法
 
-写法同 Naive UI 的 `n-timeline`：`AkTimeline` 里放若干 `AkTimelineItem`，`time` / `title` / `content` 三段文字，`status` 定节点。
+在 `AkTimeline` 中放入若干 `AkTimelineItem`，分别通过 `time`、`title` 与 `content` 提供时间、标题和正文说明，并通过 `status` 控制节点状态。
 
 @demo Timeline/Basic
 
-## 标题插槽
+## 标题与内容插槽
 
-标题要带标签 / 链接时用 `#header` 插槽，说明写在默认插槽里（代替 `content`）。
+当标题内需要包含标签或链接时，可使用 `#header` 插槽；正文说明也可以直接写在默认插槽中，用来替代 `content` 属性。
 
 @demo Timeline/Slots
 
@@ -21,7 +21,7 @@ component: timeline
 
 ### AkTimeline
 
-只有默认插槽（若干 `AkTimelineItem`），输出 `<ul class="ak-timeline">`。
+时间线容器组件，仅包含默认插槽（用于包裹若干 `AkTimelineItem`），输出 `<ul class="ak-timeline">`。
 
 ### AkTimelineItem
 
@@ -29,7 +29,7 @@ component: timeline
 
 ## CSS 实现
 
-`<ul class="ak-timeline">` 直接写在正文（`.mw-parser-output`）里就对，不用标 `ak-not-prose`：正文列表的缩进、段距与项目符号（`ul > li::before`）由时间线自己的规则压住（各带一个 `.mw-parser-output` 前缀的同义选择器），菱形节点不受影响；说明里的链接照常是正文链接。
+纯 HTML 或模板中可直接使用 `<ul class="ak-timeline">`，为已完成节点加 `.is-done`，当前节点加 `.is-active`。即使直接写在 Wiki 正文（`.mw-parser-output`）中，也无需额外套用 `ak-not-prose`：时间线样式已专门清除正文列表的缩进、段距与默认项目符号，菱形节点不受影响，而说明文字中的链接仍会正常呈现为正文链接。
 
 ```html demo
 <ul class="ak-timeline">

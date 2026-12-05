@@ -4,34 +4,41 @@ import CssSelectors from "../.vitepress/theme/components/CssSelectors.vue";
 
 # 分类栏与杂项
 
-`base/catlinks.css`：页面底部的分类栏 `#catlinks`，外加一批 MW / 维基模板常用的小工具类（指示器、`hlist`、`plainlist`、`navbox`、`infobox`、浮动与清除）。
+`base/catlinks.css` 负责美化页面底部的分类栏 `#catlinks`，同时提供一批 MediaWiki 与百科模板常用的基础工具类，包括页面指示器、横排列表、导航框、信息框和通用浮动类。
 
 ## 分类栏
 
-MW 原生 `#catlinks` 结构不动：`div.catlinks > div.mw-normal-catlinks( a「分类」 + "：" + ul > li > a )`，可选第二行 `div.mw-hidden-catlinks`（隐藏分类，只有开了偏好的编辑者或分类页上可见）。不做芯片盒：一行 = 标签图标 + overline 小标签 + 普通链接（参考 fz.wiki）。
+分类栏完全保留 MediaWiki 原生的 `#catlinks` DOM 结构，外观保持轻盈克制：不使用厚重的胶囊标签框，而是将每行排成「标签图标 + 小号标头 + 普通文本链接」。
 
-- 图标是 Codex 的 `tag`（`cdxIconTag`）用 mask 画的，与皮肤其余 `.ak-icon` 同源。
-- 「：」来自 `colon-separator` 消息、是一个裸文本节点：容器 `font-size: 0` 吞掉它（无 JS 也生效）；皮肤脚本的 `tidyCatlinks()` 再把它删掉、把「隐藏分类」文字包成 `span.ak-catlinks__label`。
-- 链接就用全局链接色（含 `:visited` 褪色），这里不重写颜色——重写成 `.catlinks li a { color }` 反而会压过 `a:visited`，分类链接永远不褪色。重定向分类斜体；隐藏分类整行更淡。
+- 分类链接直接使用全局链接配色，保留已访问褪色反馈。
+- 重定向分类以斜体显示。
+- 隐藏分类（仅对开启对应偏好的编辑或分类页可见）排在第二行，整体颜色更淡，不喧宾夺主。
+- 在[皮肤骨架](/chrome/)布局中，分类栏位于正文容器外侧、紧贴正文下方；当页面使用平铺版式 `.ak-body--flat` 时，分类栏顶部会自动补上一道分隔线。
+
+::: details 实现细节：图标、冒号处理与已访问链接
+- **图标来源**：分类前的标签图标采用 Codex 的 `cdxIconTag`，以 CSS Mask 绘制，与皮肤其余 `.ak-icon` 保持同源。
+- **隐藏原生冒号**：MediaWiki 会在「分类」与列表之间输出一个来自 `colon-separator` 的裸文本节点「：」。样式通过给容器设置 `font-size: 0` 将其隐藏（即使无 JavaScript 也生效）；加载皮肤脚本后，`tidyCatlinks()` 会进一步移除该冒号节点，并将「隐藏分类」文字包裹为 `span.ak-catlinks__label`。
+- **不重写链接颜色**：这里特意不写 `.catlinks li a { color: ... }`，避免选择器权重压过全局 `a:visited`，导致分类链接点击后无法褪色。
+:::
 
 ```html demo
 <div class="catlinks"><div class="mw-normal-catlinks"><a href="#">分类</a>：​<ul><li><a href="#">干员</a></li><li><a href="#">六星干员</a></li><li><a href="#">近卫</a></li><li><a href="#">剑豪</a></li><li><a href="#">龙门近卫局</a></li><li><a href="#" class="mw-redirect">龙门</a></li></ul></div><div class="mw-hidden-catlinks mw-hidden-cats-user-shown">隐藏分类：​<ul><li><a href="#">对原文有修正的页面</a></li></ul></div></div>
 ```
 
-分类栏在皮肤里放在正文白纸之外、紧贴其下（见[皮肤骨架](/chrome/)）；正文用平铺版式 `.ak-body--flat` 时，它上面补一道分隔线。
-
 ## 工具类
 
-| 类 / 元素 | 作用 |
+以下工具类用于兼容 MediaWiki 核心输出与站内通用模板习惯：
+
+| 类名 / 选择器 | 用途说明 |
 |---|---|
-| `.mw-indicators` | 页面状态指示器（`<indicator>`），在页面头右上角 |
-| `#contentSub` · `.mw-redirectedfrom` | 标题下的小字（子页面路径、「重定向自」） |
-| `#siteSub` · `.printfooter` · `.mw-jump-link` · `.mw-empty-elt` | 不显示 |
-| `.hlist` | 横排列表，项之间 ` · ` |
-| `.plainlist` | 去掉列表符号与缩进 |
-| `.navbox` · `.navbox-title` · `.navbox-group` · `.navbox-list` · `.navbox-even` | 导航框（<code v-pre>{{干员导航}}</code> 这类）：细框、浅底分组列，标题带 4px 青条 |
-| `.infobox` · `.toccolours` | 信息框、旧式彩色框：细框 + 浅底 |
-| `.floatleft` · `.floatright` · `.center` · `.clear` · `.clearfix` · `.nowrap` · `.noresize` | 同 MW 惯例 |
+| `.mw-indicators` | 页面状态指示器（`<indicator>`），显示在页面头右上角 |
+| `#contentSub` · `.mw-redirectedfrom` | 标题下方的小号辅助信息，如子页面路径与「重定向自」提示 |
+| `#siteSub` · `.printfooter` · `.mw-jump-link` · `.mw-empty-elt` | 默认隐藏的系统辅助节点 |
+| `.hlist` | 横向排列的列表，各项之间自动添加 ` · ` 分隔符 |
+| `.plainlist` | 去除列表项目符号与左侧缩进 |
+| `.navbox` · `.navbox-title` · `.navbox-group` · `.navbox-list` · `.navbox-even` | 底部导航框（如 <code v-pre>{{干员导航}}</code>）：1px 细框、浅底分组列，标题配 4px 青色色条 |
+| `.infobox` · `.toccolours` | 信息框与旧式彩色框：统一为 1px 细框搭配浅色底 |
+| `.floatleft` · `.floatright` · `.center` · `.clear` · `.clearfix` · `.nowrap` · `.noresize` | 浮动、居中、清除浮动与禁止换行等 MediaWiki 通用工具类 |
 
 ```html demo
 <div class="hlist"><ul><li><a href="#">干员一览</a></li><li><a href="#">敌人一览</a></li><li><a href="#">道具一览</a></li><li><a href="#">关卡一览</a></li></ul></div>

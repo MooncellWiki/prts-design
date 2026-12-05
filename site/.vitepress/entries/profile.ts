@@ -1,13 +1,14 @@
 import type { ComponentEntry } from "../registry";
 
-/** 方舟 · 属性与档案：属性表 / 键值表 / 攻击范围 / 模组 / 语音 / 档案 / 档案类卡片 / 剧情对话 */
+/** 方舟 · 属性与档案 */
 export default [
   {
     id: "attrs",
     group: "arknights",
+    category: "profile",
     name: "Attrs",
     zh: "属性面板",
-    description: "干员属性读数：Bender 大数值 + 英文缩写 / 中文小标，等宽网格、1px 缝线；紧凑版一格一行。",
+    description: "等宽网格排布的干员核心数值面板，以大字号展示生命、攻击、防御等属性读数。",
     css: { files: ["arknights/attrs.css"], status: "ready" },
     vue: { dir: "Attrs", components: ["AkAttrs", "AkAttr"], status: "experimental" },
     storybook: "arknights-attrs",
@@ -16,9 +17,10 @@ export default [
   {
     id: "kv",
     group: "arknights",
+    category: "profile",
     name: "Kv",
     zh: "键值表",
-    description: "信息栏 / 档案里的键值对：带框版同现网 infobox，内联版把两三对短值排成一行。",
+    description: "展示成对的名称与数值信息，提供类似信息栏的网格带框样式，也支持单行紧凑排布。",
     css: { files: ["arknights/kv.css"], status: "ready" },
     vue: { dir: "Kv", components: ["AkKv", "AkKvItem"], status: "experimental" },
     storybook: "arknights-kv",
@@ -26,9 +28,10 @@ export default [
   {
     id: "range",
     group: "arknights",
+    category: "profile",
     name: "Range",
     zh: "攻击范围",
-    description: "同现网 Widget:Range：自身实心蓝、可攻击格灰框、范围外不画，只铺外接矩形。",
+    description: "用小方格绘制干员或技能的攻击范围：蓝色实心为自身位置，灰色方框为覆盖格子。",
     css: { files: ["arknights/range.css"], status: "ready" },
     vue: { dir: "Range", components: ["AkRange"], status: "experimental" },
     storybook: "arknights-range",
@@ -37,9 +40,10 @@ export default [
   {
     id: "module",
     group: "arknights",
+    category: "profile",
     name: "Module",
     zh: "模组",
-    description: "一张卡装完一个模组：型号 + 名称 + 故事（全文阅读）+ 三阶段表 + 解锁任务 + 解锁需求与材料。",
+    description: "完整展示单个干员模组的信息卡片，涵盖型号、名称、故事、三阶段数值、解锁任务及所需材料。",
     css: { files: ["arknights/module.css"], status: "ready" },
     vue: { dir: "Module", components: ["AkModule", "AkModuleStage", "AkModuleUnlock"], status: "experimental" },
     storybook: "arknights-module",
@@ -48,9 +52,10 @@ export default [
   {
     id: "voice",
     group: "arknights",
+    category: "profile",
     name: "Voice",
     zh: "语音",
-    description: "语音记录列表：播放钮 + 标题 / 语种徽标 / 解锁条件 + 台词；语种切换只换文本与音频，全页同时只放一条。",
+    description: "干员语音记录列表，支持播放控制、多语种台词展示与解锁条件标注，全局互斥播放。",
     css: { files: ["arknights/voice.css"], status: "ready" },
     vue: { dir: "Voice", components: ["AkVoiceList", "AkVoice"], status: "experimental" },
     storybook: "arknights-voice",
@@ -58,9 +63,10 @@ export default [
   {
     id: "dossier",
     group: "arknights",
+    category: "profile",
     name: "Dossier",
     zh: "档案",
-    description: "人员档案的一段：标题 + 解锁条件 + 正文，未解锁时模糊加斜纹；涂黑文本 .ak-redacted 也在这里。",
+    description: "呈现单段干员档案（含标题、解锁条件与正文），支持未解锁模糊状态以及涂黑剧透文本。",
     css: { files: ["arknights/dossier.css"], status: "ready" },
     vue: { dir: "Dossier", components: ["AkDossier", "AkRedacted"], status: "experimental" },
     storybook: "arknights-dossier",
@@ -69,9 +75,10 @@ export default [
   {
     id: "archive",
     group: "arknights",
+    category: "profile",
     name: "Archive",
     zh: "档案类卡片",
-    description: "干员密录 / 悖论模拟 / 未获得时档案：面板头 + 解锁条件 + 正文 + 页脚（阅读 / 关卡 / 首通奖励）。",
+    description: "用于干员密录、悖论模拟与未获得时档案的信息卡片，包含解锁条件、简介及关卡或奖励页脚。",
     css: { files: ["arknights/archive.css"], status: "ready" },
     vue: { dir: "Archive", components: ["AkArchive", "AkArchivePlay"], status: "experimental" },
     storybook: "arknights-archive",
@@ -80,9 +87,10 @@ export default [
   {
     id: "dialogue",
     group: "arknights",
+    category: "profile",
     name: "Dialogue",
     zh: "剧情对话",
-    description: "剧情页的对话：说话人一列右对齐、台词一列，旁白灰色斜体；剧透用涂黑。",
+    description: "用于剧情记录页的对话排布：左侧右对齐显示角色名，右侧显示台词，旁白以灰色斜体区分。",
     css: { files: ["arknights/dialogue.css"], status: "ready" },
     vue: { dir: "Dialogue", components: ["AkDialogue", "AkDialogueLine"], status: "experimental" },
     storybook: "arknights-dialogue",

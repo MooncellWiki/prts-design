@@ -3,29 +3,35 @@ title: 稀有度 Rarity
 component: rarity
 ---
 
-干员稀有度就是星数（游戏数据里的 `rarity` 是 0–5，显示时 +1）。星形默认用 CSS `clip-path` 画——跟字号走、放进哪行字就是那行的大小、颜色走令牌；要和游戏界面一个像素不差时换成原图。
+用于展示干员的稀有度星级。游戏原始数据中的 `rarity` 取值为 `0`–`5`，展示给玩家时统一加 1（即一星至六星）。默认使用 CSS `clip-path` 绘制五角星，大小会自动跟随所在文字的字号缩放，颜色采用设计变量；如果需要与游戏界面保持像素级一致，也可以切换为游戏原图。
 
 ## 颜色
 
-默认游戏星黄；`white` 走正文色（亮色黑、暗色白），给不想抢眼的列表；`tier` 按稀有度色阶上色（一星灰 → 六星橙，同 `.ak-rarity--r1…r6`），颜色跟着 `value` 走。
+星级提供三种配色风格：
+
+- **默认**：采用游戏经典的星级黄色。
+- **`white`**：跟随当前主题的正文文字色（浅色主题为深色、深色主题为白色），适合视觉上不需过于抢眼的列表。
+- **`tier`**：按星级匹配[官方稀有度色阶](/foundations/color#官方稀有度色阶)（一星灰至六星橙，对应 `.ak-rarity--r1` 至 `.ak-rarity--r6`），颜色随 `value` 自动变化。
 
 @demo Rarity/Variants
 
 ## 尺寸
 
-`sm` 0.8em · 默认 1em · `lg` 1.4em。是相对字号的，放进正文 / 标题里跟着那一行缩放。
+星级尺寸按当前字号比例缩放：`sm` 为 `0.8em`，默认为 `1em`，`lg` 为 `1.4em`。无论嵌入正文还是标题中，都会自然跟随所在行的字号大小。
 
 @demo Rarity/Sizes
 
 ## 游戏原图
 
-`src` 换成游戏原图 `.ak-rarity-img`（固定 14px 高）：黄星 `rarity_yellow_N.png` 两套主题都不变；白星 `rarity_N.png` 写 `glyph`，亮色主题下反相为黑（`.ak-glyph`）。N = 星数 − 1。
+传入 `src` 属性后，组件切换为游戏原图模式（对应 `.ak-rarity-img`，固定高度 14px）。原图文件名中的数字 `N` 等于「星数减 1」：黄星原图 `rarity_yellow_N.png` 在明暗双主题下保持原色；白星原图 `rarity_N.png` 需要加上 `glyph` 属性（对应 `.ak-glyph`），在浅色主题下自动反相为黑色。
 
 @demo Rarity/Image
 
 ## 稀有度色轨
 
-表格行、卡片、头像要带稀有度色时，不用组件：在容器上写 `data-rarity="1–6"`，它提供 `--ak-r`（色块）/ `--ak-r-text`（文字色：亮色主题下换成加深的 text-safe 版）两个变量，再配下面几个工具类。[干员卡](/arknights/op-card)、[干员条目](/arknights/op-row)的头像底都是这么来的（[道具](/arknights/item)的裸图标底框也认 `data-rarity`，但画的是游戏底图）。
+在表格行、卡片或头像上需要体现稀有度颜色时，无需调用 Vue 组件，只需在容器上添加 `data-rarity="1"` 至 `"6"` 属性即可。它会向子树提供两个 CSS 变量：`--ak-r` 为稀有度填充色，`--ak-r-text` 为文字专用色（在浅色主题下会自动加深以确保清晰可读，详见[色彩 · 官方稀有度色阶](/foundations/color#官方稀有度色阶)）。配合下表中的快捷类即可直接使用。
+
+[干员卡](/arknights/op-card)和[干员条目](/arknights/op-row)的头像底色均采用这套机制；[道具](/arknights/item)的裸图标底框同样识别 `data-rarity`，但会渲染对应的游戏道具底图。
 
 ```html demo
 <div class="ak-flex ak-wrap ak-gap-3 ak-items-center">
@@ -42,19 +48,21 @@ component: rarity
 
 | 类 | 作用 |
 |---|---|
-| `.ak-r-text` | 文字用稀有度色（`--ak-r-text`） |
-| `.ak-r-bg` | 稀有度色底 + 深色字 |
-| `.ak-r-border` | 边框用稀有度色 |
-| `.ak-r-bar` | 左侧粗色条（`--ak-bar-w`） |
-| `.ak-r-chip` | 20px 高的稀有度色芯片 |
-| `.ak-r-swatch` | 1em 小色块，放在名字前 |
-| `.ak-r-avatar` | 头像底：稀有度色渐变（见下） |
+| `.ak-r-text` | 文字使用稀有度色（`--ak-r-text`） |
+| `.ak-r-bg` | 稀有度色背景配深色文字 |
+| `.ak-r-border` | 边框使用稀有度色 |
+| `.ak-r-bar` | 左侧粗色条（宽度由 `--ak-bar-w` 定义） |
+| `.ak-r-chip` | 20px 高的稀有度色标签芯片 |
+| `.ak-r-swatch` | 1em 见方的小色块，常放在干员名称前 |
+| `.ak-r-avatar` | 稀有度色渐变头像底，用法见下节 |
 
 ## 头像底
 
-透明底的干员头像垫一块稀有度色渐变：一排里混着几种星级时扫一眼底色就能分开，头像下面 / 旁边不必再拉一道同色的色条（那是重复信息）。画法照现网的抽卡模拟器（`GachaSimulatorV2` 的 `.rarity-5` / `.rarity-4`）：上面稀有度色、往下褪成浅灰 `#e6e5e2`，6★ 另是斜向 32° 的 奶油 `#eee2b8` → 橙；稀有度色仍用令牌（模拟器自己的 4★ 紫偏灰，和 1★ 的灰底分不开）。[干员卡](/arknights/op-card)、[干员条目](/arknights/op-row)的头像默认就垫；别处的头像框（[头像](/components/avatar)、页面自己排的小头像、公招结果、表格里的头像列）写 `.ak-r-avatar`，稀有度照旧从祖先或自己的 `data-rarity` 来；下面是 `.ak-avatar--lg` + `.ak-r-avatar`（2★ / 1★ 没有图，只看底）。叠在 `--ak-r` 上的那层渐变是变量 `--ak-r-fade`（随 `data-rarity` 给），自己画背景时写 `background: var(--ak-r) var(--ak-r-fade)`。
+给透明背景的干员头像垫上一层稀有度色渐变底，可以让混排在一起的不同星级干员一眼就能区分开，不必再在头像下方或侧边额外拉一道同色色条，避免视觉信息重复。
 
-底的上半截是饱和的稀有度色：压在上面的黄星（5★ 金、2★ 黄绿底上看不清）、白色线稿图标要自己垫半透明黑底（同干员卡的角标）。
+渐变画法参考现网抽卡模拟器（`GachaSimulatorV2`）：1★ 至 5★ 为顶部稀有度色向下过渡成浅灰 `#e6e5e2`，6★ 为斜向 32° 的奶油色 `#eee2b8` 过渡至六星橙色。所有星级的主题色均采用设计变量 `--ak-r`，避免了旧版模拟器中 4★ 紫偏灰、难以与 1★ 区分的问题。
+
+[干员卡](/arknights/op-card)和[干员条目](/arknights/op-row)的头像已默认启用该渐变底。在其他场景中——如独立[头像](/components/avatar)、公招结果或表格头像列——只需给头像容器加上 `.ak-r-avatar`，并在自身或祖先元素上声明 `data-rarity` 即可生效。下方示例为 `.ak-avatar--lg` 与 `.ak-r-avatar` 的组合效果（2★ 与 1★ 未放头像图，仅展示渐变底色）。
 
 ```html demo
 <div class="ak-flex ak-wrap ak-gap-2">
@@ -67,14 +75,21 @@ component: rarity
 </div>
 ```
 
+::: tip 叠加角标与自定义背景
+- 头像底的上半部分是高饱和度的稀有度色。如果在头像上叠加黄色星级（在 5★ 金色、2★ 黄绿色底上不易辨认）或白色线稿图标，建议像[干员卡](/arknights/op-card)一样垫一层半透明深色底。
+- 叠在 `--ak-r` 上的渐变层由 CSS 变量 `--ak-r-fade` 提供，随 `data-rarity` 自动切换。若要在自定义元素中复用这套渐变背景，直接写 `background: var(--ak-r) var(--ak-r-fade)` 即可。
+:::
+
 ## 可访问性
 
-CSS 星形是一串空的 `<i>`，读屏读不到：`AkRarity` 在外层补 `role="img"` + `aria-label`（默认「六星」，`label` 可改写）；原图版的 `alt` 同样默认「六星」。
+CSS 绘制的星形由一组空 `<i>` 元素构成，屏幕阅读器无法直接朗读。`AkRarity` 会在外层自动补充 `role="img"` 与 `aria-label`（默认为「六星」等对应中文星级，可通过 `label` 改写）；切换为游戏原图时，图片的 `alt` 同样默认填写对应星级名。
 
 ## Vue API
 
 <PropsTable of="AkRarity" />
 
 ## CSS 实现
+
+在纯 HTML 或 MediaWiki 模板中，可用 `.ak-rarity` 包裹对应数量的空 `<i>` 元素来绘制星级，并通过 `.ak-rarity--white`、`.ak-rarity--r1` 至 `.ak-rarity--r6` 以及 `.ak-rarity--sm` / `--lg` 控制颜色和尺寸；同时建议在 `.ak-rarity` 上手动补齐 `role="img"` 与 `aria-label`。只需稀有度配色时，直接在容器声明 `data-rarity` 并组合上文的 `.ak-r-*` 工具类即可。
 
 <CssClasses :files="['arknights/rarity.css']" />

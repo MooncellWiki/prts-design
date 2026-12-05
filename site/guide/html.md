@@ -1,32 +1,32 @@
 # 在纯 HTML 中使用
 
-不用打包器、不用 Vue，也不在 MediaWiki 里：静态页面、后端模板、CodePen 这类环境，引一张样式表，再照组件文档「HTML」页签里的结构写就行，和 [Primer CSS](https://primer.style/css/) 的用法一样。组件就是**一段约定好的 HTML 结构加上类名**，外观和主题由样式表负责。
+如果你在写静态页面、后端渲染模板，或者只是想在 CodePen 里快速试用，不需要安装打包器或 Vue——只需引入一张 CSS 样式表，再按照组件文档「HTML」页签里的结构编写标签和类名即可。
 
-## 引入样式
+## 引入样式表
 
-### CDN
+### 方式一：通过 CDN 直接引入
 
 ```html
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@mooncellwiki/prts-design-css@0.1/dist/prts-design.min.css">
 ```
 
-- `dist/prts-design.min.css` 是单文件版：`src/standalone.css` 的全部 `@import` 已内联（≈ 120 KB，gzip 后 ≈ 22 KB）。同目录的 `prts-design.css` 是不压缩的同一份，保留了各文件的头注释，查某条规则来自哪个组件时用。
-- unpkg 也能用：`https://unpkg.com/@mooncellwiki/prts-design-css@0.1/dist/prts-design.min.css`。
-- **锁版本**：0.x 阶段次版本号之间可能不兼容，写 `@0.1`（只接收 0.1.x 的修复）或完整版本号，别写 `@latest`。
-- jsDelivr / unpkg 在国内访问不稳定，正式站点建议自托管，见下一节。
+- `dist/prts-design.min.css` 是打包好的单文件版本（约 120 KB，gzip 后约 22 KB）；同目录下还有未压缩的 `prts-design.css`，保留了各文件头注释，方便排查样式来源。
+- 也可以使用 unpkg：`https://unpkg.com/@mooncellwiki/prts-design-css@0.1/dist/prts-design.min.css`。
+- **建议锁定次版本号**：当前处于 `0.x` 阶段，请使用 `@0.1` 或完整版本号，避免使用 `@latest`。
+- 若站点主要面向国内用户，建议将 CSS 文件自托管到自己的服务器或国内 CDN。
 
-### npm
+### 方式二：通过 npm 安装
 
 ```sh
 pnpm add @mooncellwiki/prts-design-css
 ```
 
-- 有打包器（Vite / webpack …）：`import "@mooncellwiki/prts-design-css";`，入口是 `src/standalone.css`，`@import` 由打包器展开。
-- 没有打包器、要自托管：把 `node_modules/@mooncellwiki/prts-design-css/dist/prts-design.min.css` 拷到自己的静态目录。
+- **使用打包器（Vite / webpack 等）**：直接在入口导入 `import "@mooncellwiki/prts-design-css"`。
+- **不使用打包器（自托管）**：将 `node_modules/@mooncellwiki/prts-design-css/dist/prts-design.min.css` 复制到静态资源目录并通过 `<link>` 引入。
 
-以上几种方式的内容相同，都是 `standalone.css`：令牌 → 作用域根 → 通用组件 → 方舟组件 → 工具类 → 强制色模式。在 Vue 里用组件见[在 Vue / prts-widgets 中使用](/guide/vue)。
+以上方式包含完全相同的内容（即 `standalone.css`）：设计变量、样式作用域、通用组件、方舟组件、工具类以及高对比度强制色适配。
 
-## 起步模板
+## 最小起步示例
 
 ```html
 <!doctype html>
@@ -57,13 +57,13 @@ pnpm add @mooncellwiki/prts-design-css
 </html>
 ```
 
-有三点要注意：
+上手时记住三件事：
 
-1. **`class="ak-scope"` 是作用域根**：组件的字体、字号、行高、前景色都挂在它上面，不靠 `<body>` 继承。放在 `<body>` 上就是整页可用；嵌进一个已有的网站时，只放在要用组件的那一块的根节点上，页面其余部分不受影响。见[作用域](/components/scope)。
-2. **页面底色要自己设**：单文件版不带 `html` / `body` 的全局样式（那部分是 Arknights 皮肤的 `base/`），用令牌写：`background: var(--ak-bg-canvas)`，主题切换时会跟着变。
-3. **结构照抄组件文档**：每个组件页示例下面的「HTML」页签就是 Vue 组件实际渲染出的结构，类名和层级照着写，效果一样。
+1. **加上 `class="ak-scope"`**：组件的字体、字号、行高和文字颜色都定义在这个作用域类上。整页使用时可以直接加在 `<body>` 上；如果只是嵌入已有网站的一小块区域，只加在那块区域的根容器上即可，不会影响页面其他部分。详见[作用域](/components/scope)。
+2. **手动设置页面背景色**：独立版 CSS 不改动全局的 `html` 和 `body` 样式，请在页面样式里加上 `background: var(--ak-bg-canvas)`，这样背景就会随明暗主题自动切换。
+3. **照抄「HTML」页签**：每个组件文档的示例下方都有「HTML」页签，里面就是组件标准 DOM 结构，按该结构编写即可获得一致外观。
 
-模板里 `<main>` 的内容渲染出来是这样（切换本站右上角的外观开关可以看两套主题）：
+上面 `<main>` 中的代码渲染效果如下（可点击页面右上角的外观按钮切换深浅主题查看）：
 
 ```html demo bare
 <div class="ak-flex ak-flex-col ak-gap-4">
@@ -80,23 +80,25 @@ pnpm add @mooncellwiki/prts-design-css
 </div>
 ```
 
-## 主题
+## 切换明暗主题
+
+通过 `data-theme` 属性控制主题：
 
 | 写法 | 效果 |
 |---|---|
-| 什么都不写 | 跟随系统（`prefers-color-scheme`） |
-| `<html data-theme="dark">` | 终端模式（暗） |
-| `<html data-theme="light">` | 档案模式（亮） |
-| `<div class="ak-scope" data-theme="dark">` | 只有这一块走终端配色，其余部分不变（局部主题，自带画布底色） |
+| 不设置属性 | 自动跟随系统深浅色（`prefers-color-scheme`） |
+| `<html data-theme="dark">` | 固定使用终端模式（深色） |
+| `<html data-theme="light">` | 固定使用档案模式（浅色） |
+| `<div class="ak-scope" data-theme="dark">` | 仅该区域固定为深色（自带深色画布底），不影响页面其余部分 |
 
-要做一个外观开关，改 `<html>` 上的 `data-theme` 就可以。上次的选择在 `<head>` 里、样式表之前恢复，首屏不会先闪一下别的主题：
+如果要制作主题切换按钮，建议在 `<head>` 加载样式表之前读取本地存储，避免首屏闪烁：
 
 ```html
 <script>
   const saved = localStorage.getItem("ak-theme");
   if (saved) document.documentElement.dataset.theme = saved;
 
-  /** theme：'dark' | 'light' | 'os'（跟随系统） */
+  /** theme 可选值：'dark' | 'light' | 'os'（跟随系统） */
   function setTheme(theme) {
     if (theme === "os") {
       delete document.documentElement.dataset.theme;
@@ -109,48 +111,50 @@ pnpm add @mooncellwiki/prts-design-css
 </script>
 ```
 
-`tokens.css` 会在根元素上设置 `color-scheme`，浏览器自带的滚动条和表单控件也会跟着切换。两套主题的令牌值见[色彩](/foundations/color)。
+样式表会自动在根元素上声明 `color-scheme`，浏览器原生滚动条和控件也会同步适配。完整配色变量见[色彩](/foundations/color)。
 
 ## 字体
 
-包里**不含字体**。什么字体都不加载也能用，令牌里的回退链会一路退到系统字（中文一般落到苹方 / 微软雅黑）。想让拉丁字形更接近 Arknights 皮肤，可以加载回退链里的开源字体（OFL），`font-family` 名要和令牌里写的一致：
+独立版 CSS **不包含字体文件**。不额外引入字体也能正常显示，中文会自然回退到系统的苹方或微软雅黑。
 
-| 令牌 | 用在哪 | 开源替补 |
+如果你希望英文标题与数字更接近 Arknights 皮肤效果，可以加载回退链中的开源字体（`font-family` 需与变量定义一致）：
+
+| CSS 变量 | 用途 | 推荐开源字体 |
 |---|---|---|
-| `--ak-font-display` | 拉丁展示字：大写标题、英文副标 | `"Oswald"` |
-| `--ak-font-label` | HUD 标签、数值 | `"Chakra Petch"` |
-| `--ak-font-mono` | 代码、键帽 | 不用加载，令牌里就是系统等宽 |
-| `--ak-font-body` | 正文 | 系统中文字体即可；要统一字形再加 `"Noto Sans SC"` |
+| `--ak-font-display` | 大写展示标题、英文副标题 | `"Oswald"` |
+| `--ak-font-label` | 面板数值、小号标签 | `"Chakra Petch"` |
+| `--ak-font-mono` | 代码、键帽 | 直接使用系统等宽字体，无需加载 |
+| `--ak-font-body` | 中文正文 | 系统默认中文字体即可；如需跨平台一致可引入 `"Noto Sans SC"` |
 
-例如用 Google Fonts（国内访问不了时换镜像，或自托管字体文件）：
+Google Fonts 引入示例（国内访问不稳定时建议自托管或更换镜像）：
 
 ```html
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@400..700&family=Chakra+Petch:wght@400;600;700&display=swap">
 ```
 
-也可以直接换成自己的字体：在样式表之后覆盖令牌，例如 `:root { --ak-font-display: "Your Display Font", sans-serif; }`。
+如果你想使用其他字体，只需在引入样式表之后覆写对应变量即可，例如 `:root { --ak-font-display: "Your Font", sans-serif; }`。
 
 ## 图标
 
-- 界面线稿图标用内联 SVG：`<svg class="ak-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">…</svg>`。在[图标](/foundations/icons)页把「点击复制」切到「内联 SVG」，点哪个就复制哪一段。
-- 颜色跟文字色走（`currentColor`）。放在组件的图标位里（`.ak-btn__icon`、`.ak-message__icon` …）时尺寸由组件决定；单独使用时自己加 `width` / `height`。
-- 旁边没有文字、图标本身有含义时，把 `aria-hidden="true"` 换成 `role="img" aria-label="…"`。
-- 游戏图标（职业、精英化、道具 …）不在包里，图片地址自己提供。白色线稿类的图片加 `.ak-glyph`，亮色主题下会自动反相，见[装饰语言](/foundations/decoration#白色线稿图标-ak-glyph)。
+- **界面线稿图标**：使用内联 SVG。打开[图标](/foundations/icons)页，将「点击复制」切换为「内联 SVG」，点击图标即可复制完整的 `<svg class="ak-icon">…</svg>` 代码。
+- **颜色与尺寸**：图标颜色默认继承文字颜色（`currentColor`）。放在按钮、消息等组件内部时尺寸会自动适配；单独使用时自行设置 `width` 和 `height`。
+- **无障碍标注**：如果图标旁没有文字说明且图标本身表达含义，请将 `aria-hidden="true"` 改为 `role="img" aria-label="说明文字"`。
+- **游戏素材图标**：职业、精英化、道具等游戏图片不随 CSS 包提供，需要自行提供图片地址。白色线稿类游戏图标请加上 `.ak-glyph`，以便在浅色主题下自动反色。详见[方舟装饰元素](/foundations/decoration#白色线稿图标)。
 
-## 需要交互的组件
+## 带交互的组件
 
-样式表只负责外观，状态要你自己切换。CSS 认的是原生状态、ARIA 属性和 `is-*` 类：
+纯 CSS 只负责外观，组件的展开、切换等状态需要依赖原生 HTML 能力或少量脚本来驱动：
 
-| 组件 | CSS 看的状态 | 纯 HTML 的写法 |
+| 组件 | 样式识别的状态 | 纯 HTML 推荐做法 |
 |---|---|---|
-| [折叠面板](/components/accordion) | `<details class="ak-details">` 的 `[open]` | 原生 `<details>`，不用写脚本 |
-| [文字提示](/components/tooltip) | `[data-ak-tip]` 的 `:hover` / `:focus-visible` | `data-ak-tip="提示文字"`，不用写脚本 |
-| [下拉菜单](/components/dropdown) | `.ak-dropdown > details[open]`，或 `.ak-dropdown.is-open` | 用 `<details>` 包菜单就不用写脚本；键盘导航要自己补 |
-| [对话框](/components/dialog) | `<dialog class="ak-dialog">` 的 `[open]`；抽屉是 `.ak-drawer.is-open` | `dialog.showModal()` / `dialog.close()` |
-| [标签页](/components/tabs) | `.ak-tab.is-active` + `aria-selected="true"`；面板 `.ak-tabpanel[hidden]` | 见下面的脚本 |
-| [轻提示](/components/toast) | 由脚本插入 / 移除 | 自己写，或者改用 Vue 实现 |
+| [折叠面板](/components/accordion) | `<details class="ak-details">` 的 `[open]` 属性 | 使用原生 `<details>`，无需脚本 |
+| [文字提示](/components/tooltip) | `[data-ak-tip]` 的悬停与聚焦状态 | 直接写 `data-ak-tip="提示文字"`，无需脚本 |
+| [下拉菜单](/components/dropdown) | `.ak-dropdown > details[open]` 或 `.ak-dropdown.is-open` | 用 `<details>` 包裹即可展开；键盘方向键需自行补充 |
+| [对话框](/components/dialog) | `<dialog class="ak-dialog">` 的 `[open]`，抽屉为 `.ak-drawer.is-open` | 调用原生 `dialog.showModal()` / `dialog.close()` |
+| [标签页](/components/tabs) | `.ak-tab.is-active`、`aria-selected="true"` 与 `.ak-tabpanel[hidden]` | 见下方脚本示例 |
+| [轻提示](/components/toast) | 由脚本动态创建和移除节点 | 自行编写或使用 Vue 版 |
 
-标签页的结构和切换脚本（点击、`←` / `→`、`Home` / `End`，和 Vue 版的 `AkTabs` 一样是自动激活）：
+标签页的完整 HTML 结构与切换脚本示例（支持鼠标点击及 `←`、`→`、`Home`、`End` 键盘导航）：
 
 ```html
 <div class="ak-tabs" role="tablist">
@@ -189,11 +193,11 @@ pnpm add @mooncellwiki/prts-design-css
 </script>
 ```
 
-交互多的页面（表单联动、弹层、筛选）直接用 [Vue 实现](/guide/vue)更省事：结构、状态、键盘和可访问性都已经做好，样式还是同一张表。
+如果页面包含较多表单联动、弹窗或复杂筛选，建议直接使用 [Vue 3 组件库](/guide/vue)，所有交互与无障碍细节都已封装完毕。
 
-## 按需引入
+## 按需引入单个组件
 
-只用少数几个组件、又在意体积时，可以按文件引入 `src/` 下的源文件，但**顺序必须和 `standalone.css` 一致**：
+如果只需要少数几个组件且非常在意体积，可以按文件分别引入 `src/` 下的样式，但**必须保持与 `standalone.css` 相同的先后顺序**：
 
 ```html
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@mooncellwiki/prts-design-css@0.1/src/tokens.css">
@@ -202,19 +206,23 @@ pnpm add @mooncellwiki/prts-design-css
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@mooncellwiki/prts-design-css@0.1/src/components/tag.css">
 ```
 
-- `tokens.css` 和 `scope.css` 必须引，而且要放在最前面。组件之间的先后按 `src/components/index.css` 的顺序；方舟组件（`src/arknights/`）还依赖装饰语言 `src/decor/`；`components/keyframes.css` 是共用的动画。
-- 每多一个文件就多一个请求，大多数情况下单文件版更合适（gzip 后只有 ≈ 22 KB）。
+- `tokens.css` 和 `scope.css` 必须最先引入；组件之间的相对顺序请参考 `src/components/index.css`。
+- 方舟专属组件（`src/arknights/`）还依赖装饰样式 `src/decor/`，公共动画定义在 `src/components/keyframes.css`。
+- 多数情况下，直接引入单文件压缩版（gzip 仅约 22 KB）会比拆分多个 HTTP 请求更省心高效。
 
-## 包里没有的
+## 独立版不包含的内容
 
 | 内容 | 说明 |
 |---|---|
-| 字体 | 见上文[字体](#字体) |
-| 游戏素材 | `.ak-item--bare` 的稀有度底框读 `--ak-item-bg-1…6`，站外默认没有；需要的话在 `:root` 上覆盖这组变量，写图片的绝对地址 |
-| MediaWiki 正文排版 `base/` | 裸 `h2` / `p` / `table` 这类元素的样式。纯 HTML 页面里的裸元素走浏览器默认或你自己的样式；`base/` 是按 MW 页面写的（会改 `html` / `body`），不在单文件里 |
-| 皮肤骨架 `chrome/` | Arknights 皮肤的页眉、侧栏、页脚这些 |
+| 字体文件 | 见上文[字体](#字体)一节 |
+| 游戏图片素材 | 裸道具图标（`.ak-item--bare`）所需的稀有度底框默认为空，如需使用可在 `:root` 中覆写 `--ak-item-bg-1` 至 `--ak-item-bg-6` |
+| MediaWiki 正文排版（`base/`） | 针对 MediaWiki 页面编写的 `h2`、`p`、`table` 等全局规则，不在独立版中 |
+| 皮肤骨架（`chrome/`） | Arknights 皮肤的页眉、侧栏、目录与页脚样式 |
 
-## 和别的样式放在一起
+## 与已有网站样式共存
 
-- 类名都带 `ak-` 前缀，令牌都是 `--ak-*`，一般不会和宿主的类名、变量冲突。根元素上除了令牌只设了 `color-scheme`，不给 `html` / `body` / 裸元素写样式。例外有两类：游戏富文本的别名类 `.ba-*` / `.tu-imp`（对应游戏文本里的 `<@ba.vup>` 这类标签，会设颜色和字重）；`[data-rarity]` / `[data-prof]` 属性，只在元素上设 `--ak-*` 变量。
-- 宿主对 `h1`–`h6` / `p` / 列表 / `img` / `code` 这类元素的全局规则，到了作用域里的组件元素上会退回浏览器默认；裸 `<button>` / `<input>` / 勾选框的外观和 Arknights 皮肤上一致。整块是链接的组件（`a.ak-card` …）要加 `ak-not-prose`，才不会被宿主的 `a` 规则染成链接色。详见[作用域 · 作用域里还有什么](/components/scope#作用域里还有什么)。
+PRTS Design 的类名统一以 `ak-` 开头、变量以 `--ak-` 开头，不修改 `html`、`body` 或全局原生元素样式，通常不会与已有站点发生冲突。
+
+唯一需要注意的是两类特殊别名：游戏富文本的 `.ba-*` / `.tu-imp` 类会设置文字颜色与字重；`[data-rarity]` 与 `[data-prof]` 属性仅在元素自身定义 `--ak-*` 局部变量。
+
+当把整张卡片作为链接（如 `<a class="ak-card">`）时，请在最外层加上 `ak-not-prose`，避免宿主站点的全局 `a` 标签样式覆盖卡片文字颜色。详见[作用域](/components/scope)。

@@ -4,10 +4,12 @@ title: 组件总览
 
 # 组件总览
 
-每个组件都有 CSS 实现（MediaWiki 皮肤加载，模板输出结构即可），大多数也有 Vue 实现（给 prts-widgets）。卡片上是两种实现各自的[状态](/guide/#实现状态)。
+PRTS Design 的每个组件都提供**纯 CSS 实现**（在 MediaWiki 皮肤或引入样式表后，按约定编写 HTML 结构即可生效），绝大多数同时提供 **Vue 3 组件实现**（适合 prts-widgets 等交互较多的小工具）。
+
+卡片下方标注了两种实现当前的[状态](/guide/#组件实现状态)。点击任意组件可查看交互示例、Vue API 和完整的 HTML/CSS 结构。
 
 <ComponentGrid />
 
-组件 = **一段约定好的 HTML 结构 + 类名**：模板作者（Lua / wikitext）输出这段结构，皮肤保证外观与主题；类名、状态类与数据属性的约定见[贡献一个组件 · 命名与约定](/guide/contributing#命名与约定)。
-
-暂不纳入（wiki 场景优先级低）：OTP 输入、日期选择、富文本编辑器、评分、文件上传（MW 自带 `Special:Upload`）、Cookie 同意、会话超时、看板、价格表。需要时按同一套令牌补。
+::: info 暂未纳入的组件类型
+以下常见后台类组件在 Wiki 场景中优先级较低，目前暂未提供，后续如有需要可按同一套设计变量补充：OTP 验证码输入、日期选择器、富文本编辑器、评分、文件上传（MediaWiki 已内置 `Special:Upload`）、Cookie 授权条、看板及价格表。
+:::

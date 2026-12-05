@@ -101,11 +101,11 @@ onMounted(async () => {
   <div class="akd-selectors">
     <details v-for="f in result" :key="f.file" :open="open">
       <summary>
-        <code>src/{{ f.file }}</code><span>{{ f.rules.length }} 条规则</span>
+        <code>packages/css/src/{{ f.file }}</code><span>{{ f.rules.length }} 条规则</span>
       </summary>
       <table>
         <thead>
-          <tr><th>选择器</th><th>声明</th></tr>
+          <tr><th>选择器</th><th>属性声明</th></tr>
         </thead>
         <tbody>
           <template v-for="(r, i) in f.rules" :key="i">

@@ -5,13 +5,14 @@ import SkinFrame from "../.vitepress/theme/components/SkinFrame.vue";
 
 # 页脚
 
-页脚和页眉一样是「框」：两套主题下都是黑的，读 `--ak-chrome-*`（不读 `--ak-bg-inverse`——那是给反白组件用的，暗色下是白）。顶边一条 4px 的活动主色斜纹，右下角一个几乎看不见的 PRTS 水印。
+页脚与页眉同属皮肤的深色「框架」区域，在明暗双主题下都保持深色，统一读取 `--ak-chrome-*` 变量（不使用 `--ak-bg-inverse`，因为该变量在深色主题下会反转为浅色）。页脚顶边配有一条 `4px` 的活动主色斜纹，右下角点缀一枚极淡的 PRTS 水印。
 
 <SkinFrame :height="560" state="bottom" highlight=".ak-footer" />
 
-## 结构
+## 区块结构与响应式
 
-品牌 + 三列链接（浏览 / 参与 / 关于），底栏左文字、右徽章。≤639 链接列两两并排、品牌独占一行，底栏竖排。底栏右内边距给「回到顶部」`.ak-fab` 让位，滚到底时不压住徽章。
+- **桌面与平板（`≥ 640px`）**：主体为「品牌简介 + 三列链接（浏览 / 参与 / 关于）」，底部栏左侧展示版权与版本信息，右侧排列徽章图标。底栏右侧已为「回到顶部」按钮 `.ak-fab` 预留内边距，滚到页底时不会遮挡徽章。
+- **手机端（`≤ 639px`）**：品牌简介独占一行，链接列转为两两并排，底部栏转为上下竖排。
 
 ```html demo bare
 <footer class="ak-footer">
@@ -34,9 +35,11 @@ import SkinFrame from "../.vitepress/theme/components/SkinFrame.vue";
 </footer>
 ```
 
-## 链接
+## 行内链接排版
 
-链接的字号跟所在区块走：链接列是 `--ak-fs-sm`；品牌描述段和底栏文字是 `--ak-fs-xs` 的行文，里面的链接**继承字号**，不再叠透明度（容器已经降到 .6），靠下划线与正文区分。生产皮肤里这两处是解析过的 wikitext（`MediaWiki:Arknights-footer-desc` / `-footer-tagline`），可以直接写链接。
+页脚内链接的字号跟随所在区块：链接列采用 `--ak-fs-sm`（14px）；品牌简介段落与底栏文字属于 `--ak-fs-xs`（12px）的常规行文，其中的行内链接直接继承字号、不再二次叠加透明度（容器本身已降至 `0.6`），通过下划线与普通文字区分。
+
+线上皮肤中这两段文字支持解析 wikitext（`MediaWiki:Arknights-footer-desc` 与 `MediaWiki:Arknights-footer-tagline`），站务可以直接在系统消息里编写链接。
 
 ```html demo bare
 <footer class="ak-footer">
@@ -51,30 +54,40 @@ import SkinFrame from "../.vitepress/theme/components/SkinFrame.vue";
 
 ## 徽章
 
-`$wgFooterIcons` 的输出结构原样保留（`ul#footer-icons > li#footer-*ico > a.cdx-button.cdx-button--fake-button > img`，一个 `li` 里可以有好几枚）：徽章**原样显示**——26px 高、无底板、不灰度、不降透明、无悬停效果（只保留键盘焦点描边）；`cdx-button` 假按钮的圆角 / 最小高度 / 内边距归零，站点配置里的内联 `margin-left` 用 `!important` 压掉。顺序 = `$wgFooterIcons` 的键序。
+皮肤原样保留 MediaWiki `$wgFooterIcons` 的 DOM 结构（`ul#footer-icons > li#footer-*ico > a.cdx-button.cdx-button--fake-button > img`，单个 `<li>` 可容纳多枚徽章），显示顺序严格遵循 `$wgFooterIcons` 的键序。
 
-- 通用徽章（MediaWiki / SMW / CC BY-NC-SA）建议换成**白描版**（白色单色、透明底，`preview/assets/badge/mono/`，由官方矢量重着色）：1.43 自带的 `poweredby_mediawiki.svg` 是透明底黑字，放在黑页脚上看不见。站点自己的徽章（Mooncell / HoRain）用原图。
-- 某枚通用徽章仍是原彩色时，给 `#footer-icons` 加 `.ak-footer__icons--plate`，恢复 31px 高的浅色底板（`#f5f5f5`，不随暗色翻转——Vector / Citizen 给透明底黑字徽章垫的也是这种固定浅底）。
+- **原样清晰显示**：徽章固定为 `26px` 高，不垫底板、不做灰度处理、不降低透明度、无额外悬停特效，仅保留键盘焦点描边。样式表自动清零 Codex 假按钮（`.cdx-button`）的圆角、最小高度与内边距，并以 `!important` 覆盖站点配置中可能遗留的内联 `margin-left`。
+- **推荐替换为白描单色版**：MediaWiki 1.43 自带的 `poweredby_mediawiki.svg` 为透明底黑字，直接放在黑色页脚上几乎看不清。建议将通用徽章（MediaWiki、Semantic MediaWiki、CC BY-NC-SA）替换为白色单色透明版，站点自有徽章（如 Mooncell、HoRain）继续使用原图。
+- **保留原彩色时的浅色底板**：若部分通用徽章仍需使用原彩色或透明底黑字，可为 `#footer-icons` 添加 `.ak-footer__icons--plate`，恢复 `31px` 高的固定浅色底板（`#f5f5f5`，不随暗色主题翻转）。
 
-prts.wiki 现网页脚有 5 枚 88×31 徽章：CC BY-NC-SA（`copyright`）、Powered by MediaWiki + HoRain + a Mooncell project（`poweredby`，后两枚由 LocalSettings 追加）、Semantic MediaWiki（扩展自己加的 `poweredbysmw`）。换成白描版是站点层的事，皮肤不用改——在 LocalSettings 里改 `src`（starcitizen.tools 就是这么换成自绘单色徽章的），例如：
+### 站点 `$wgFooterIcons` 配置示例
+
+更换白描徽章属于站点配置，无需修改皮肤样式，直接在 `LocalSettings.php` 中指定 `src` 即可（prts.wiki 现网共有 5 枚 88×31 徽章，分属 `sponsors`、`poweredby`、`poweredbysmw` 与 `copyright`）：
 
 ```php
 $wgFooterIcons = [
   'sponsors'  => [ 'mooncell' => [ 'src' => '//static.prts.wiki/…/mooncell.png', 'url' => 'https://project.mooncell.wiki', 'alt' => 'a Mooncell project' ],
                    'horain'   => [ 'src' => '//static.prts.wiki/…/horain.png',   'url' => 'https://www.horain.net/',        'alt' => 'HoRain' ] ],
   'poweredby' => [ 'mediawiki' => [ 'src' => '/skins/Arknights/resources/badge/mediawiki.svg', 'url' => 'https://www.mediawiki.org/', 'alt' => 'Powered by MediaWiki' ] ],
-  // SMW 会自己追加 poweredbysmw；换 src 用 $smwgFooterIcon 或 SkinTemplateNavigation::Universal 钩子
+  // SMW 会自动追加 poweredbysmw；替换其图标请使用 $smwgFooterIcon 或 SkinTemplateNavigation::Universal 钩子
   'copyright' => [ 'copyright' => [ 'src' => '/skins/Arknights/resources/badge/cc-by-nc-sa.svg', 'url' => 'https://creativecommons.org/licenses/by-nc-sa/4.0/', 'alt' => 'CC BY-NC-SA 4.0' ] ],
 ];
 ```
 
-（生产皮肤 Skin:Arknights 已自带 `resources/badge/`（MediaWiki / SMW / CC BY-NC-SA 三枚白描版），其 README「页脚徽章」一节有整份 `$wgFooterIcons` 的写法与三条注意——必须整份赋值、`poweredbysmw` 抢在 SMW 注册之前占位、`copyright` 写了 `src` 后核心不再用 `$wgRightsIcon`。本仓库的 `skin/` 里没有这个目录：白描版在 `preview/assets/badge/mono/`。）
+::: tip 白描素材位置与配置注意点
+线上皮肤 Skin:Arknights 已内置 `resources/badge/` 目录（含 MediaWiki、SMW、CC BY-NC-SA 三枚白描矢量图），本仓库的对应素材位于 `preview/assets/badge/mono/`。
 
-::: warning mustache 里的 data-footer
-核心会把 `data-footer.*` 的 `html-items` 剥掉，只留 `array-items[{id, html}]`，页脚三处必须像 Vector 那样写成 <code v-pre>{{#array-items}}&lt;li id="{{id}}"&gt;{{{html}}}&lt;/li&gt;{{/array-items}}</code>，用 <code v-pre>{{{html-items}}}</code> 会渲染成空。
+在 `LocalSettings.php` 中重写 `$wgFooterIcons` 时请注意三点（完整说明见 Skin:Arknights 仓库 README）：
+- 必须整份赋值，以免残留默认条目；
+- `poweredbysmw` 需在 Semantic MediaWiki 注册前占位；
+- `copyright` 指定 `src` 后，核心将不再读取 `$wgRightsIcon`。
 :::
 
-## CSS
+::: warning Mustache 模板中的 `data-footer` 写法
+MediaWiki 核心会自动剥离 `data-footer.*` 的 `html-items`，仅保留 `array-items` 数组（每项含 `id` 与 `html`）。因此页脚模板必须写成 <code v-pre>{{#array-items}}&lt;li id="{{id}}"&gt;{{{html}}}&lt;/li&gt;{{/array-items}}</code>，如果写成 <code v-pre>{{{html-items}}}</code> 将渲染为空白（见[页面骨架结构](/guide/skin-template)）。
+:::
+
+## CSS 参考
 
 <CssClasses :files="['chrome/footer.css']" />
 
