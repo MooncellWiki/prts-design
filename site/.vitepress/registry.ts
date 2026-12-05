@@ -1,44 +1,75 @@
 /**
- * 组件注册表：文档站侧栏 / 组件总览 / 组件页头（实现状态、源码、Storybook、现网模板）都从这里读。
- * 一个组件 = 一份 CSS 实现（packages/css/src/ 下，MW 模板 / Lua 输出的 HTML 用它）+ 可选的 Vue 实现（packages/vue/src/components/，prts-widgets 用它）。
- * 新增组件：在 entries/<分组>.ts 里加一条（按领域分文件，并行编辑互不冲突），写 site/<group>/<id>.md（或 <id>/index.md + guidelines.md / accessibility.md 两个页签）。
+ * 组件注册表：文档站侧栏、组件总览和组件页头都从这里读取元数据。
+ * 每个组件对应一份纯 CSS 样式表（packages/css/src/）以及可选的 Vue 3 组件实现（packages/vue/src/components/）。
+ * 新增组件时，在 entries/<分组>.ts 里补充条目，并新增对应文档页。
  */
 import display from "./entries/display";
 import feedback from "./entries/feedback";
-import navigation from "./entries/navigation";
 import form from "./entries/form";
+import navigation from "./entries/navigation";
 import operator from "./entries/operator";
-import skill from "./entries/skill";
 import profile from "./entries/profile";
+import skill from "./entries/skill";
 import world from "./entries/world";
+
 export type Status = "ready" | "experimental" | "deprecated" | "planned";
+
+export type ComponentCategory =
+  | "basic"
+  | "form"
+  | "display"
+  | "navigation"
+  | "feedback"
+  | "operator"
+  | "skill"
+  | "profile"
+  | "world";
 
 export interface ComponentEntry {
   id: string;
   group: "components" | "arknights";
+  category: ComponentCategory;
   /** 英文名（Storybook 标题、组件名） */
   name: string;
   /** 中文名 */
   zh: string;
-  /** 一句话 */
+  /** 一句话说明用途 */
   description: string;
-  /** CSS 实现：packages/css/src/ 下的文件（可多个）+ 状态 */
+  /** CSS 实现：packages/css/src/ 下的文件路径与状态 */
   css: { files: string[]; status: Status };
-  /** Vue 实现：packages/vue/src/components/<dir>/ 下的组件 + 状态 */
+  /** Vue 实现：packages/vue/src/components/<dir>/ 下的组件与状态 */
   vue?: { dir: string; components: string[]; status: Status };
-  /** Storybook 标题前缀（Components/Button → components-button） */
+  /** Storybook 标题前缀（例如 Components/Button → components-button） */
   storybook?: string;
-  /** 对应的现网模板 / Widget */
+  /** 对应的 prts.wiki 现网模板或 Widget */
   template?: string;
 }
+
+export const CATEGORY_ORDER: Record<ComponentEntry["group"], ComponentCategory[]> = {
+  components: ["basic", "form", "display", "navigation", "feedback"],
+  arknights: ["operator", "skill", "profile", "world"],
+};
+
+export const CATEGORY_LABEL: Record<ComponentCategory, string> = {
+  basic: "基础与布局",
+  form: "表单与输入",
+  display: "数据展示",
+  navigation: "导航与切换",
+  feedback: "提示与反馈",
+  operator: "干员身份",
+  skill: "技能与养成",
+  profile: "属性与档案",
+  world: "关卡与活动",
+};
 
 export const components: ComponentEntry[] = [
   {
     id: "button",
     group: "components",
+    category: "basic",
     name: "Button",
     zh: "按钮",
-    description: "触发一个动作。主动作一处只放一枚；黑白反转的 contrast 对应游戏内 btn_on。",
+    description: "用于触发操作。支持主按钮、黑白反色强动作、危险斜纹等多种外观，同一区域建议只放一个主按钮。",
     css: { files: ["components/button.css"], status: "ready" },
     vue: { dir: "Button", components: ["AkButton", "AkButtonGroup"], status: "experimental" },
     storybook: "components-button",
@@ -46,9 +77,10 @@ export const components: ComponentEntry[] = [
   {
     id: "tag",
     group: "components",
+    category: "display",
     name: "Tag",
     zh: "标签",
-    description: "短小的分类 / 状态标记。状态色走淡底色字，NEW / BREAKING 是仅有的红底。",
+    description: "短小的分类或状态标记。常规状态采用浅底配彩字，醒目的红底仅用于 NEW 或重要提醒。",
     css: { files: ["components/tag.css"], status: "ready" },
     vue: { dir: "Tag", components: ["AkTag"], status: "experimental" },
     storybook: "components-tag",
@@ -56,9 +88,10 @@ export const components: ComponentEntry[] = [
   {
     id: "cbox",
     group: "components",
+    category: "feedback",
     name: "Cbox",
     zh: "正文提示框",
-    description: "编辑写在正文里的提示——「另见」「已删除仅作存档」「剧透」。= 现网 {{Cbox2}}。",
+    description: "供编辑写在百科正文里的提示条，用于「另见」「存档说明」「剧透提醒」等场景，对应现网 {{Cbox2}}。",
     css: { files: ["components/cbox.css"], status: "ready" },
     vue: { dir: "Cbox", components: ["AkCbox"], status: "experimental" },
     storybook: "components-cbox",
@@ -67,9 +100,10 @@ export const components: ComponentEntry[] = [
   {
     id: "tabs",
     group: "components",
+    category: "navigation",
     name: "Tabs",
     zh: "标签页",
-    description: "同一位置切换几组平级内容。下划线 / 胶囊 / 游戏内块状 / 竖排四种外观。",
+    description: "在同一块区域内切换多组平级内容，提供下划线、胶囊、块状和左侧竖排四种风格。",
     css: { files: ["components/tabs.css"], status: "ready" },
     vue: { dir: "Tabs", components: ["AkTabs", "AkTabPane", "AkTab"], status: "experimental" },
     storybook: "components-tabs",
@@ -77,9 +111,10 @@ export const components: ComponentEntry[] = [
   {
     id: "item",
     group: "arknights",
+    category: "skill",
     name: "Item",
     zh: "道具",
-    description: "游戏道具图标原样：现网拼好的合成图 + 骑在框沿上的描边数量。",
+    description: "展示游戏内道具图标与数量，直接复用现网带框合成图，也支持为透明素材叠加稀有度底框。",
     css: { files: ["arknights/item.css", "arknights/materials.css"], status: "ready" },
     vue: { dir: "Item", components: ["AkItem", "AkItemList"], status: "experimental" },
     storybook: "arknights-item",
@@ -95,8 +130,8 @@ export const components: ComponentEntry[] = [
   ...world,
 ];
 
-export const STATUS_LABEL: Record<Status, string> = { ready: "可用", experimental: "实验", deprecated: "弃用", planned: "规划" };
+export const STATUS_LABEL: Record<Status, string> = { ready: "稳定可用", experimental: "实验中", deprecated: "已弃用", planned: "规划中" };
 
-export const GROUP_LABEL: Record<ComponentEntry["group"], string> = { components: "通用组件", arknights: "方舟组件" };
+export const GROUP_LABEL: Record<ComponentEntry["group"], string> = { components: "通用组件", arknights: "方舟专属组件" };
 
 export const REPO = "https://github.com/MooncellWiki/prts-design";

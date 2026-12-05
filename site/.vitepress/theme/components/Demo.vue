@@ -164,7 +164,7 @@ async function copyMarkup() {
           <span class="lang">html</span>
           <pre><code v-html="markup.html" /></pre>
         </div>
-        <p class="akd-demo__note">上面是组件实际渲染出的结构——MW 模板 / Lua 照这个输出即可得到同样的外观。</p>
+        <p class="akd-demo__note">上方为组件实际渲染出的 HTML 结构，在 MediaWiki 模板或 Lua 中照此输出即可获得相同样式。</p>
       </slot>
     </div>
   </div>

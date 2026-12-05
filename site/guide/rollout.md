@@ -1,26 +1,53 @@
-# 迁移与上线
+# 分阶段迁移与上线
 
-## 分阶段替换
+为了把现有 prts.wiki 站点平稳过渡到 Arknights 皮肤，建议按「组件先行 → 皮肤灰度 → 模板改造 → 设为默认」的节奏分四个阶段推进。
 
-1. **Phase 0 · 令牌落地**：装上皮肤（生产皮肤 Skin:Arknights：`wfLoadSkin('Arknights')`；还不想让用户在参数设置里选到，就先把 `arknights` 放进 `$wgSkipSkins`）后，它注册的模块在任何皮肤的页面上都能加载——Vector 2022 上用 `mw.loader.using("skins.arknights.components")`（令牌 + 作用域根 + 组件，自带齐，见[模块与层序](/guide/resourceloader#resourceloader-模块)）先让模板 / prts-widgets 用上 `.ak-*` 组件（`data-rarity`、`.ak-rt-*`、`.ak-item` …），输出的最外层包 `ak-scope`；逐步替换现有模板里写死的颜色。不需要 Gadget 再复制一份样式，RL 也不会重复取已加载的模块。
-2. **Phase 1 · 皮肤上线（可选皮肤）**：把 `arknights` 从 `$wgSkipSkins` 里拿掉，`$wgDefaultSkin` 不变，用户在 `Special:Preferences` 里自选；收集 Gadget 兼容问题。
-3. **Phase 2 · 核心模板改造**：干员 / 关卡 / 道具等模板按[干员页样例](/patterns/operator)的结构调整 Template / Module，Cargo 查询输出组件结构（对照表见[模板与 TemplateStyles](/guide/templates#现网模板-→-组件)）。
-4. **Phase 3 · 设为默认**：`$wgDefaultSkin = 'arknights'`；评估移动端是否替代 Minerva（见[与现有扩展的配合](/guide/mediawiki#与现有扩展的配合)）。
-5. **持续**：令牌与组件版本化（CHANGELOG）；样例页作为回归基准——改 CSS 前后用 `pnpm e2e --project=snapshots` 拍计算样式快照比对；跨宿主对照页（`preview/gallery.html`）由 `e2e/hosts.spec.ts` 核组件在 Arknights 皮肤 / Vector 2022 / 站外三处一致，CI 的 e2e 流水线每次跑（不挡部署）（见[贡献一个组件 · 改 CSS 之后](/guide/contributing#改-css-之后)）。
+## 分阶段推进计划
 
-## 上线前检查
+### Phase 0：安装皮肤，先在旧皮肤里用上组件
 
-| 项 | 状态 |
-|---|---|
-| 亮 / 暗 / 跟随系统三态切换无闪烁；未登录也能持久化 | 待查 |
-| 干员页 / 关卡页 / 首页 / 特殊页（搜索、历史、差异、参数设置）截图对比 | 待查 |
-| 键盘可达：页眉、侧栏（桌面：切换钮 Enter / Space / → 打开飞出层，↑ ↓ / Esc / Tab；抽屉：树形展开 Enter / Space / ← / →）、页面动作簇、Tabber、对话框、下拉菜单 | 待查 |
-| 侧栏：现网 `#MenuSidebar` 注入后桌面各分支悬停 / 点击飞出、不被裁切、不钻到页眉底下，`a.selflink` 所在路径高亮；抽屉里各层级可展开 / 记忆，`a.selflink` 所在路径自动展开 | 待查 |
-| 对比度：`.ak-rt-*` 亮色值、`--ak-link`、`--ak-fg-muted` 全部 ≥ 4.5:1（见[可访问性](/foundations/accessibility#对比度)） | 待查 |
-| 移动端 ≤ 390 无横向滚动（表格走 `.ak-table-scroll` / `display: block`；`width: 100%` 的组件一律 `box-sizing: border-box`） | 样例页已在 360 / 414 用脚本核过 `scrollWidth === clientWidth`；上线前用真机 / DevTools 移动模式再核一遍 |
-| Gadget 兼容：列出依赖 Vector 选择器的小工具并迁移 | 待查 |
-| 打印样式（`base/print.css` + `chrome/responsive.css` 的 `@media print`） | 待查 |
-| `img { height: auto }` 与依赖 `height=` 属性的 Widget 图标（见[缩略图与图库 · 图片](/content/media#图片)） | 待定：改规则或各 Widget 补 CSS |
-| TabberNeue 的 `class` 属性能带到 `div.tabber` 上（变体类要和 `.tabber` 同一元素） | 待查 |
+1. 在站点安装生产皮肤 [Skin:Arknights](https://github.com/MooncellWiki/mediawiki-skins-Arknights)（`wfLoadSkin( 'Arknights' )`）。如果暂不向普通用户开放选择，可先将 `arknights` 加入 `$wgSkipSkins`。
+2. 皮肤装好后，其注册的 `skins.arknights.components` 模块在任意皮肤下都可用。小工具（如 `prts-widgets`）和新建模板可以先在 Vector 2022 下通过 `mw.loader.using("skins.arknights.components")` 引入组件样式，并在最外层包裹 `ak-scope`。
+3. 逐步把现有模板里写死的颜色替换为 CSS 变量（如 `data-rarity`、`.ak-rt-*`、`.ak-item` 等）。
 
-横向滚动那条一旦破，移动端 Chrome 会把布局视口撑宽、整页缩小，`.ak-fab` 这类 fixed 元素被推到可见区外——所以新组件凡是 `width: 100%` / `min-width` 的都要自带 `box-sizing: border-box`（见[命名与约定](/guide/contributing#命名与约定)）。
+### Phase 1：开放皮肤作为可选项（灰度验证）
+
+- 从 `$wgSkipSkins` 中移出 `arknights`，保持 `$wgDefaultSkin` 不变。
+- 允许编辑和核心用户在「参数设置（`Special:Preferences`）」中自主切换试用。
+- 重点收集依赖旧版 Vector 选择器（`.vector-*`、`#mw-panel`）的小工具（Gadgets）兼容问题并逐一修复。
+
+### Phase 2：核心模板与页面改造
+
+- 对照[现网模板对照表](/guide/templates#现网模板与组件对照表)和[干员页样例](/patterns/operator)，分批改造干员、关卡、道具、首页等高频模板与 Lua 模块，使其输出设计系统组件结构。
+- 将 Cargo 查询结果表的自定义模板切换为 `.ak-*` 组件。
+
+### Phase 3：设为站点默认皮肤
+
+- 将 `$wgDefaultSkin` 设为 `'arknights'`。
+- 评估并用响应式 Arknights 皮肤统一移动端体验，逐步替代原有的 MobileFrontend + Minerva（prts.wiki 已采用此方案并停用 `m.` 域名）。
+
+### 上线后的持续回归
+
+- 样式重构前后，运行 `pnpm e2e --project=snapshots` 对比预览页在深浅主题、窄屏与活动主题下的计算样式快照。
+- 每次提交 PR 时，CI 自动运行跨宿主一致性测试（`pnpm e2e --project=hosts`）与 Storybook 巡检，确保组件在 Arknights、Vector 2022 和站外三处外观完全一致。
+
+## 上线前检查清单
+
+| 检查项 | 关注要点 | 当前状态 |
+|---|---|---|
+| **明暗主题切换** | 深色 / 浅色 / 跟随系统切换无首屏闪烁，未登录访客也能持久记住 | 待查 |
+| **核心页面回归** | 干员页、关卡页、首页以及搜索、历史、差异、参数设置等特殊页面视觉检查 | 待查 |
+| **键盘完整可达** | 页眉、侧栏（桌面飞出与抽屉树）、页面动作簇、Tabber、对话框、下拉菜单均可纯键盘操作 | 待查 |
+| **侧栏 `#MenuSidebar`** | 桌面端悬停/点击飞出不被裁切、不被页眉遮挡，当前页路径高亮；抽屉中自动展开并记住折叠状态 | 待查 |
+| **无障碍对比度** | 浅色模式下的富文本、链接与次要文字均达到 WCAG AA（≥ 4.5:1） | 待查 |
+| **移动端防横向溢出** | ≤ 390px 窄屏无整页横向滚动条（表格能局部横滚，满宽组件自带 `border-box`） | 样例页已通过 360/414 脚本校验；上线前需真机复核 |
+| **小工具（Gadgets）迁移** | 盘点并改造所有强依赖 Vector 选择器的小工具 | 待查 |
+| **打印样式** | 检查打印预览是否正常白底黑字并隐藏导航、页眉与编辑链接 | 待查 |
+| **旧 Widget 图片高度** | 核查 `img { height: auto }` 对依赖 HTML `height=` 属性的旧小工具图标是否有影响（见[图片与图库](/content/media)） | 待定 |
+| **TabberNeue 变体类名** | 确认 `<tabber class="…">` 上的变体类能正确渲染到 `.tabber` 根元素 | 待查 |
+
+::: warning 为什么移动端不能出现任何横向溢出？
+在移动端 Chrome 中，页面里哪怕只有一个元素超出了屏幕宽度，浏览器也会自动撑宽布局视口并缩小整页显示比例，同时把右下角「回到顶部」之类的 `fixed` 按钮推到可视区之外。
+
+因此，所有 `width: 100%` 或带 `min-width` 的新组件都必须自带 `box-sizing: border-box`（MediaWiki 默认不做全局盒模型重置）。
+:::

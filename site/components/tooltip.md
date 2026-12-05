@@ -3,27 +3,35 @@ title: 文字提示 Tooltip
 component: tooltip
 ---
 
-悬停或键盘聚焦时浮出的一句解释：术语（「晕眩」「无敌」）、缩写、图标按钮的名字、技力回复方式。反转底（暗主题白底黑字、亮主题黑底白字）、直角、12px 字。
+文字提示用于在鼠标悬停或键盘聚焦时浮出一句简短说明，常用于解释游戏术语（「晕眩」「无敌」）、缩写、纯图标按钮名称或技力回复方式。外观采用黑白反转底色（深色主题下白底黑字，浅色主题下黑底白字）、直角边框和 12px 小字。
 
-## 两种实现
+## 两种实现方式对比
 
-| | 纯 CSS：`data-ak-tip` | Vue：`AkTooltip` |
+| 特性 | 纯 CSS：`data-ak-tip` | Vue：`AkTooltip` |
 |---|---|---|
-| 写法 | 任意元素加 `data-ak-tip="文字"`（气泡是 `::after`） | `#trigger` 放触发元素，默认插槽放内容 |
-| 内容 | 属性里的一句字符串 | 任意内容（加粗、换行、链接） |
-| 方向 | 只在上方（贴着视口左 / 右缘时皮肤脚本左右平移） | `placement`：上 / 下 / 左 / 右，上下可左 / 右缘对齐；贴边放不下时自动换边 / 平移 |
-| 触发 | 悬停 + 触发元素自己 `:focus-visible`（不可聚焦的元素由皮肤脚本补 `tabindex="0"`） | 悬停 + 聚焦（默认）/ 只聚焦 / 点击 / 手动（`v-model`） |
-| 读屏 | 皮肤脚本补 `aria-describedby`，指向页面里一个隐藏的描述节点（提示与元素自身名称相同时跳过，如道具图 `alt` = 道具名）；无 JS 时不关联 | 触发元素 `aria-describedby` 指向 `role="tooltip"`；`Esc` 收起 |
-| 用在 | MW 模板、Lua 输出、不需要 JS 的地方；`AkItem` 的 `tip` 也是它 | 小部件里需要上面任何一项时 |
+| **写法** | 给任意元素加 `data-ak-tip="文字"`，气泡由 `::after` 绘制 | `#trigger` 放触发元素，默认插槽放提示内容 |
+| **支持内容** | 属性里的纯文本字符串 | 任意内容（加粗、换行、链接等） |
+| **弹出方向** | 固定在上方；贴近视口左右边缘时由皮肤脚本水平平移 | 通过 `placement` 指定上 / 下 / 左 / 右及起止对齐，贴边时自动翻转或平移 |
+| **触发方式** | 悬停与 `:focus-visible`（不可聚焦元素由皮肤脚本补 `tabindex="0"`） | 默认悬停与聚焦，也可改为仅聚焦、点击或手动控制（`v-model`） |
+| **读屏关联** | 皮肤脚本自动补 `aria-describedby` 指向隐藏描述节点（与元素自身名称重复时跳过）；无 JS 时不关联 | 触发元素的 `aria-describedby` 指向 `role="tooltip"`，支持按 `Esc` 收起 |
+| **适用场景** | MediaWiki 模板、Lua 输出及无需 JS 的页面（`AkItem` 的 `tip` 也采用此方式） | 小工具中需要富文本、多方向、自动避让或点击触发时 |
 
-两者外观相同（`.ak-tooltip` 与 `[data-ak-tip]::after` 用同一组令牌）。一两句话的长解释：纯 CSS 版加 `.ak-tip--wide`（允许折行、最宽 280）；Vue 版自动在 280px 处折行。
+两种实现共用同一组设计变量，外观完全一致。如果提示内容是一两句话的较长解释，纯 CSS 版可加 `.ak-tip--wide`（允许折行，最大宽度 280px），Vue 版默认在 280px 处自动折行。
+
+## 纯 CSS 提示（data-ak-tip）
+
+在任意元素上添加 `data-ak-tip` 即可生效；解释游戏术语时常搭配 `.ak-term`（虚线下划线）和 `.ak-tip--wide`：
 
 ```html demo
 <p>属性表头：<span class="ak-term" data-ak-tip="不包括信赖及潜能加成">精英0 1级</span> · 技力：<span class="ak-tag ak-tag--outline" data-ak-tip="每次攻击回复1点技力">攻击回复</span></p>
 <p>技能生效期间，持有效果：<span class="ak-term ak-tip--wide" data-ak-tip="无敌：无法被不同阵营选中（属于无法选择类效果）；受到的伤害与元素值变为 0；无法触发任何单位未绑定选择器的能力">无敌</span>、<span class="ak-term ak-tip--wide" data-ak-tip="晕眩免疫：使自身的晕眩失效，但不会清除相关 Buff">晕眩免疫</span></p>
 ```
 
-给开关、复选框这类「外层 `<label>` + 原生控件」的组件加提示，`data-ak-tip` 直接写在组件上：`AkSwitch` / `AkCheckbox` / `AkRadio` / `AkInputNumber` / `AkSearch` 把它落到外层（原生 `<input>` 上画不出 `::after`），悬停名称文字也出提示，键盘聚焦到里面的控件时由 `:has(:focus-visible)` 显示。**不要为了提示再包一层 `<span data-ak-tip>`**：行内的 span 里控件按基线排，在 `align-items: center` 的一行里会比旁边没包的同类高几像素。
+::: tip 给开关、复选框等表单组件加提示
+给开关、复选框这类由 `<label>` 包裹原生表单元素的组件添加提示时，请直接将 `data-ak-tip` 写在组件本身上。`AkSwitch`、`AkCheckbox`、`AkRadio`、`AkInputNumber` 与 `AkSearch` 会自动将属性应用到外层容器（原生 `<input>` 无法绘制 `::after` 伪元素），因此悬停名称文字或通过键盘聚焦内部控件（经 `:has(:focus-visible)` 触发）时都能正常显示提示。
+
+**不要为了加提示而在外面多套一层 `<span data-ak-tip>`**：行内 `<span>` 会按文字基线排列控件，在 `align-items: center` 的横排布局里会比旁边未包裹的同类控件高出几像素。
+:::
 
 ```html demo
 <div class="ak-flex ak-wrap ak-gap-6 ak-items-center">
@@ -32,34 +40,46 @@ component: tooltip
 </div>
 ```
 
-纯 CSS 版的气泡闲置时收成 0 宽（`max-width: 0` + `overflow: hidden`），不只是透明——透明的气泡仍占布局，靠近右缘的长提示会把手机页面撑出横向滚动、整页跟着缩小（干员页 130 枚提示就是这么发现的，见[贡献一个组件 · 命名与约定](/guide/contributing#命名与约定)）。
+::: details 纯 CSS 提示如何避免移动端横向溢出
+- **闲置时收起宽度**：未触发时，纯 CSS 气泡除了设置 `opacity: 0` 外，还会通过 `max-width: 0` 与 `overflow: hidden` 将自身宽度归零。如果仅仅隐藏透明度，贴近页面右侧的长提示仍会占据布局空间，在手机上把页面撑出横向滚动条并触发整页缩放（参见[贡献组件与开发规范 · 命名与编码约定](/guide/contributing#命名与编码约定)）。
+- **显示时限制宽度并自动避边**：气泡展开后，包含内边距的最大宽度不超过「视口宽度减 16px」，超出后自动折行。当触发元素贴近视口左缘或右缘时，皮肤脚本会在悬停或聚焦时计算气泡宽度，并通过触发元素上的 `--ak-tip-dx` 变量将其整体平移回视口内，两边各留 8px 边距（动态渲染的小工具提示同样生效）。
+- **站外无脚本环境**：在站外独立页面中缺少这段脚本，纯 CSS 提示仅保留最大宽度限制而不会自动平移；贴近视口边缘的触发元素建议改用自带自动避让能力的 `AkTooltip`。
+:::
 
-显示出来的气泡也不伸出视口：连内边距最宽到视口宽减 16px，再长就折行；贴着视口左 / 右缘时，皮肤脚本在悬停 / 聚焦时量出气泡宽度，把它整条挪回视口里、两边各留 8px（写在触发元素的 `--ak-tip-dx` 上），小部件后来渲染的提示也算（prts-widgets 干员模型最右的「GIF 2x」原来伸出去约 80px，手机上一点整页就缩小）。站外没有这段脚本，只有宽度上限——贴边的触发元素改用 `AkTooltip`（自己会避让，见下文「方向」）。
+## Vue 基本用法
 
-## 基本用法
-
-写法同 Naive UI 的 `n-tooltip`。触发元素取 `#trigger` 里的第一个元素 / 组件；是 `<span class="ak-term">` 这种不可聚焦的元素时自动补 `tabindex="0"`，键盘用户也能看到。`trigger="click"` 改成点击开合（点外面 / `Esc` 收起）。
+`AkTooltip` 会自动取 `#trigger` 插槽中的第一个元素或组件作为触发器。如果触发器是 `<span class="ak-term">` 这类原生不可聚焦的元素，组件会自动补上 `tabindex="0"`，确保键盘用户也能查看提示。传入 `trigger="click"` 可改为点击开合，点击外部或按 `Esc` 收起。
 
 @demo Tooltip/Basic
 
-## 方向
+## 方向与自动避让
 
-`placement`：`top`（默认）· `bottom` · `left` · `right`，间距 6px，同纯 CSS 版；`top-start` / `bottom-end` 这类是与触发元素左 / 右缘对齐（同 Naive）。`placement` 是首选方向，贴着视口边缘放不下时**自动避让**（同 Naive 的 flip + shift，不引定位库）：这一边放不下、对边放得下就换过去（上 ↔ 下、左 ↔ 右；左右都放不下改到上 / 下），上下方向的再左右平移进视口、两边各留 8px；气泡最宽到视口宽减 16px。打开时、气泡 / 窗口尺寸变了时重算，滚动时不跟（打开着的不来回翻）。下面用 `v-model` 让四个提示常显。
+通过 `placement` 指定首选弹出方向，气泡与触发元素间距为 6px（与纯 CSS 版一致）。支持 `top`（默认）、`bottom`、`left`、`right` 四个居中方向，以及与触发元素左缘或右缘对齐的 `top-start`、`top-end`、`bottom-start`、`bottom-end`。
+
+当首选方向贴近视口边缘空间不足时，组件会**自动避让**（内置实现，不依赖第三方定位库）：
+
+- **自动翻转**：当前侧放不下且对侧空间充足时切换到对侧（上与下互换、左与右互换；左右都放不下时改到上方或下方）。
+- **自动平移与限宽**：处于上方或下方时会水平平移回视口内，并在两侧各留 8px 边距；气泡最宽不超过视口宽度减 16px。
+- **重算时机**：在打开时以及气泡或窗口尺寸变化时重新计算；滚动页面时不实时重算，避免已打开的提示来回翻转。
+
+下方示例使用 `v-model` 让四个方向的提示保持常显：
 
 @demo Tooltip/Placements
 
 ## 弹出卡片 Popover
 
-`AkPopover`（同 Naive 的 `n-popover`）：白底卡片、顶边 2px 主色条、最宽 360，能放标题（`title` / `#header`）、段落、链接、道具。**默认点击开合**——里面常有可点的东西，悬停弹出的卡片键盘用户够不着；只是富文本解释时可以 `trigger="hover"`。点外面 / `Esc` 收起，焦点在卡片里时还给触发元素。
+`AkPopover` 用于展示更丰富的弹出内容：采用卡片底色、顶边 2px 主色条，最大宽度 360px，内部可放置标题（`title` 属性或 `#header` 插槽）、段落、链接或道具图标。
+
+**默认采用点击开合**：因为弹出卡片中常包含可点击元素，悬停弹出不利于键盘用户进入操作；如果只展示只读富文本解释，可设置 `trigger="hover"`。点击卡片外部或按 `Esc` 会收起卡片，若关闭时焦点位于卡片内部，会自动将焦点交还给触发元素。
 
 @demo Tooltip/Popover
 
 ## 可访问性
 
-- 提示里只放**补充说明**：不要把完成任务必需的信息只写在提示里（触屏没有悬停）。
-- 触发元素必须可聚焦；`AkTooltip` 对原生不可聚焦的元素自动补 `tabindex="0"`，组件（如 `AkButton`）假定自己渲染可聚焦元素。
-- 悬停出现的提示可以移进去（离开后 `duration` 毫秒才消失），`Esc` 随时收起——满足 WCAG 1.4.13。
-- 点击打开的 Popover 是非模态对话框：触发元素 `aria-haspopup="dialog"` + `aria-expanded` + `aria-controls`，卡片 `role="dialog"`、有标题时 `aria-labelledby` 指向标题；悬停打开的等同富文本提示（`aria-describedby`）。
+- 提示中只应放置**补充说明**，切勿把完成操作所必需的信息只写在提示里（触屏设备无法触发悬停）。
+- 触发元素必须支持键盘聚焦：`AkTooltip` 会自动为原生不可聚焦元素补充 `tabindex="0"`；如果触发器是组件（如 `AkButton`），则假定其自身渲染了可聚焦元素。
+- 悬停弹出的提示允许将指针移入气泡内部（移开后延迟 `duration` 毫秒才消失），且可随时按 `Esc` 收起，满足 WCAG 1.4.13 要求。
+- 点击打开的 `AkPopover` 按非模态对话框处理：触发元素输出 `aria-haspopup="dialog"`、`aria-expanded` 与 `aria-controls`，卡片输出 `role="dialog"`，并在提供标题时以 `aria-labelledby` 关联标题；悬停打开的 `AkPopover` 则按富文本提示处理，通过 `aria-describedby` 关联。
 
 ## Vue API
 
@@ -73,6 +93,10 @@ component: tooltip
 
 ## CSS 实现
 
-`.ak-term` 是术语的虚线下划线（悬停淡青底），`data-ak-tip` 与 `AkTooltip` 都可以配它。`.ak-tip-anchor` 与 `.ak-tooltip--*` / `.ak-popover--*` 方向修饰是给 Vue 版定位用的：外层相对定位，气泡贴在一边。外层是 `inline-flex`，大小就是触发元素的大小——包着开关、复选框、图片这类基线在底边的元素时，不会像 `inline-block` 那样在下面留出文字下沉的空间、把它顶高几像素；触发元素是术语（`.ak-term` / `.ak-rt-term`）时保持 `inline-block`，虚线下划线的位置不变。
+`.ak-term` 为术语提供虚线下划线和悬停淡青底色，可同时搭配 `data-ak-tip` 与 `AkTooltip` 使用。`.ak-tip-anchor` 以及 `.ak-tooltip--*` / `.ak-popover--*` 方向修饰类用于为浮层提供定位锚点，使气泡紧贴触发元素边缘。
+
+::: details 锚点容器 .ak-tip-anchor 的对齐细节
+`.ak-tip-anchor` 默认采用 `display: inline-flex` 而非 `inline-block`，使外层尺寸严格等于触发元素大小。这样在包裹开关、复选框或图片等基线位于底部的元素时，不会像 `inline-block` 那样在下方留出文字下沉空间而把元素顶高几像素。当内部触发元素是术语标签（`.ak-term`、`.ak-rt-term` 或 `.ba-term`）时，容器会自动保持 `display: inline-block`，以确保虚线下划线位置不发生偏移。
+:::
 
 <CssClasses :files="['components/tooltip.css']" />

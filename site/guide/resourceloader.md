@@ -1,69 +1,67 @@
-# 模块与层序
+# 资源模块与加载顺序
 
-## ResourceLoader 模块
+为了让 PRTS Design 既能完整驱动 Arknights 皮肤，又能让其他皮肤上的小工具按需复用组件样式，皮肤的 ResourceLoader 样式模块按「仅皮肤专用」与「组件可独立复用」拆分为五个模块。
 
-`skin/skin.json` 里的样式模块按「随组件走」与「只属于皮肤」拆开——组件那一份别的皮肤也能加载（prts-widgets / 模板在 Vector 2022 上用，见[在 Vue / prts-widgets 中使用](/guide/vue#样式从哪来)）：
+## ResourceLoader 模块划分
 
-| 模块 | 内容 | 加载 |
+以下以参考骨架 `skin/skin.json`（前缀 `skins.akds.*`）为例；线上生产皮肤 Skin:Arknights 采用完全相同的拆分方式，只是将前缀换为 `skins.arknights.*`，并额外补充了 `skins.arknights.icons`（OOUI 图标）与最后加载的胶水样式 `skins.arknights.styles`。
+
+| 模块名 | 包含内容 | 加载场景 |
 |---|---|---|
-| `skins.akds.base` | `bridge-codex.css`（Codex / MW 令牌桥接）+ `base/skin-assets.css`（皮肤持有的素材接口 `--ak-item-bg-*`）+ `base/`（`root.css` html / body 底色、选区、焦点环、滚动条、减弱动效 → 正文排版 / 表格 / 表单 …）；`SkinModule`，同时开启核心的 normalize / elements / content-media / message-box / category / logo 特性 | 只有 Arknights 皮肤 |
-| `skins.akds.components` | `tokens.css` + `scope.css`（作用域根）→ `components/` → `decor/` → `arknights/` → `utilities.css` → `forced-colors.css`，**逐文件列出**（80 个）；不写 `dependencies`，令牌自带 | Arknights 皮肤；**别的皮肤上 widget / 模板的入口**：`mw.loader.using("skins.akds.components")`，一个模块就齐 |
-| `skins.akds.fonts` | `fonts.css`（118 条 `@font-face`：Novecento Sans Wide（含 1 条给 800 接大写高度数字的面，见[字体排印](/foundations/typography#字族)）+ Bender+ Noto Sans SC 101 片 + Oswald + Chakra Petch，`font-display: swap`；等宽用系统字，不在这里） | Arknights 皮肤；别的皮肤想要官网字体时再加它。独立成模块是为了能整体关掉（用户偏好 / Gadget / 低带宽），关掉后字体链自然退到装机 / 系统字。RL 只重写 `url()` 路径、不内联（没写 `@embed`），浏览器按 `unicode-range` 只取用到的片；上线时确认 CSSMin 没有改动 `unicode-range` |
-| `skins.akds.shell` | `chrome/`（L2 皮肤骨架：页眉 / 头图 / 侧栏 / 页面头 / 目录 / 页脚 / 搜索面板 / 响应式），逐文件列出（15 个） | 只有 Arknights 皮肤 |
-| `skins.akds.tokens` | `tokens.css` + `scope.css`（= `skins.akds.components` 的开头两个文件） | **不进皮肤的 `styles`**；别的皮肤上只要令牌（Gadget / 自写样式）时加载。Arknights 皮肤上令牌已随 components 到位，再加载它只是重复一份 |
-| `skins.akds.js` | `skin.js` + `client-prefs.js` + `sections.js` + `sidebar-tree.js` + `search-palette.js` + `search-providers.js`（`packageFiles`）；依赖 `mediawiki.user` / `mediawiki.util` / `mediawiki.cookie` / `mediawiki.api` | 所有页面 |
+| `skins.akds.base` | Codex 颜色桥接 + 皮肤素材变量 + `base/`（全局基底、正文排版、表格、表单、特殊页面等），并启用 `SkinModule` 的基础特性 | 仅 Arknights 皮肤加载 |
+| `skins.akds.components` | `tokens.css` + `scope.css` + 通用组件 + 装饰元素 + 方舟组件 + 工具类 + 强制色适配（共 80 个 CSS 文件） | Arknights 皮肤默认加载；**其他皮肤加载组件的唯一入口**（`mw.loader.using("skins.arknights.components")`） |
+| `skins.akds.fonts` | 自托管字体声明（`fonts.css`，包含 Novecento Sans Wide、Bender、Noto Sans SC 切片、Oswald、Chakra Petch；等宽字体直接走系统） | Arknights 皮肤默认加载；独立拆分便于低带宽或用户偏好整体关闭 |
+| `skins.akds.shell` | `chrome/`（页眉、头图、侧栏、页面头、目录、页脚、搜索面板与响应式断点，共 15 个文件） | 仅 Arknights 皮肤加载 |
+| `skins.akds.tokens` | 仅包含 `tokens.css` + `scope.css` | **不加入皮肤默认 `styles`**；仅供其他皮肤上的小工具在只需 CSS 变量时按需加载 |
+| `skins.akds.js` | `skin.js`、`client-prefs.js`、`sections.js`、`sidebar-tree.js`、`search-palette.js`、`search-providers.js` | 所有页面加载 |
 
-生产皮肤 Skin:Arknights 是同样的分法，模块名前缀换成 `skins.arknights.`：`base` / `components` / `fonts` / `shell` / `tokens` 的文件列表由它的 `scripts/sync-design-system.sh` 按本仓库 `index.css` 展开写入（`base` 的 `SkinModule` 特性按它自己的 skinStyles 配置；`shell` 逐文件列出 `chrome/`，哪些文件进去由脚本里的 `ADOPTED_CHROME` 定，现在是全部 15 个）；另有 `skins.arknights.icons`（OOUI 图标包）与字母序排在最后的 `skins.arknights.styles`——只装 MediaWiki 胶水 LESS，压在骨架之上。所以 prts.wiki 上别的皮肤用组件写的是 `mw.loader.using("skins.arknights.components")`。
+::: details 为什么必须这样拆分模块？（MediaWiki 1.43 机制限制）
+这种命名和拆分由 MediaWiki ResourceLoader 的三条底层行为决定：
 
-皮肤的 `styles` 是 `skins.akds.base`、`skins.akds.components`、`skins.akds.fonts`、`skins.akds.shell` 四个。这么分是被两条 MediaWiki 的实现细节定下来的（`includes/ResourceLoader/ClientHtml.php` · `FileModule.php`，REL1_43；prts.wiki 现为 1.43.9）：
+1. **皮肤 `styles` 按模块名字母序输出**：`ClientHtml::makeLoad()` 会对样式模块执行 `sort()`，而不是按 `skin.json` 的书写顺序加载。因此实际层叠顺序固定为 `base` → `components` → `fonts` → `shell`。这也是皮肤骨架模块命名为 `shell` 而不是 `chrome` 的原因——如果叫 `chrome`，字母序会排在 `components` 之前，导致页眉无法覆写组件默认样式。
+2. **纯样式模块不能声明 `dependencies`**：带有 `dependencies` 的模块会被 ResourceLoader 判定为通用模块（`LOAD_GENERAL`），放入皮肤 `styles` 时会被直接跳过。因此 `skins.akds.components` 自己内置了 `tokens.css` 与 `scope.css`，确保其他皮肤只需加载这一个模块就能正常工作。
+3. **动态加载样式的插入位置**：`mw.loader.using()` 动态插入的 `<style>` 位于皮肤样式之后、`MediaWiki:Common.css`（`site.styles`）之前。这意味着在 Vector 2022 中，组件样式能正常压过 Vector 默认样式，同时仍允许站点管理员在 `Common.css` 中做局部微调。
+:::
 
-- **皮肤 `styles` 里的模块在同一个 `load.php` 请求里按模块名字母序输出**——`ClientHtml::makeLoad()` 先 `sort($modules)`，不是 skin.json 里写的顺序。所以字母序就是层叠顺序：`base` < `components` < `fonts` < `shell`。骨架模块因此叫 `shell` 而不是 `chrome`（`chrome` 排在 `components` 前面，页眉就压不住组件了）；`fonts` 与令牌只有 `@font-face` / 自定义属性，排在哪都一样。
-  顺带：拆分之前只有两个模块，带 `SkinModule` 特性的那个（当时叫 `skins.akds.tokens`，装着 `tokens.css` + `base/root.css`，与现在同名模块的内容无关）其实排在 `skins.akds.styles` **之后**加载，核心 normalize / elements 的规则反而压在皮肤样式上面；现在 `base` 排第一，核心特性在最前。
-- **带 `dependencies` 的模块不是 style-only**（`FileModule::getType()` → `LOAD_GENERAL`），放进皮肤 `styles` 会被跳过（日志里是 "Unexpected general module in styles queue"）。所以 `skins.akds.components` 不靠依赖拿令牌，而是自己带上 `tokens.css` + `scope.css`：别的皮肤 `mw.loader.using` 一个模块就齐；Arknights 皮肤上它已经在 `styles` 里（状态 ready），这行是空操作。
-- **动态加载的样式插在哪**：`mw.loader` 把样式 `<style>` 插在 `<meta name="ResourceLoaderDynamicStyles">` 之前——皮肤样式之后、`site.styles`（`MediaWiki:Common.css` / `Vector.css`，由 `OutputPage::buildExemptModules()` 输出在标记之后）之前。所以别的皮肤上 `skins.akds.components` 压得过 Vector 自己的规则，Common.css 里同特指度的规则却压得过它；对照页 / Storybook 的 Vector 宿主因此把现网 `site.styles` 抓成 `site.css` 排在组件样式之后一起比。
+## CSS 层叠顺序
 
-## 层序
+ResourceLoader 拼接模块时**不会解析 CSS 中的 `@import`**，因此 `skin.json` 必须逐个列出文件。为了避免顺序漂移，所有加载顺序以 `packages/css/src/index.css` 为唯一准绳：
 
-ResourceLoader 把一个模块的文件拼成一张样式表，**不跟 `@import`**，所以 `skin.json` 逐文件列出。顺序只有一个来源：`packages/css/src/index.css` 与各层 `index.css` 的 `@import` 顺序——
-
+```text
+fonts → tokens → bridge-codex → base/skin-assets → base（root 最前）
+  → scope → components → decor → arknights → utilities → forced-colors → chrome
 ```
-fonts → tokens → bridge-codex → base/skin-assets → base（root 在最前）→ scope → components → decor → arknights → utilities → forced-colors → chrome
-```
 
-前四个只有 `@font-face` / 自定义属性，位置无关；`tokens` 加上从 `scope` 到 `forced-colors` 这一段就是随组件走的部分（= `skins.akds.components`，也 = npm 包的默认入口 `standalone.css`）。`skin.json`、`packages/css/src/index.css`、预览、Storybook、本站示例全部同序。改了 `index.css`（增删 / 调序文件）之后：
+其中前四个文件只声明 `@font-face` 或 CSS 变量，不产生样式覆盖冲突；从 `tokens` + `scope` 到 `forced-colors` 这一段，就是独立发布包 `standalone.css` 与 `skins.*.components` 的完整内容。
+
+增删样式文件或调整 `index.css` 顺序后，运行以下命令自动同步到 `skin/skin.json`：
 
 ```sh
-node scripts/css-order.ts --write   # 同步进 skin/skin.json（五个模块的 styles + 皮肤的 styles 列表）；不带 --write 只检查（CI 用）
+node scripts/css-order.ts --write   # 同步到 skin.json；不加 --write 则仅做校验（CI 使用）
 ```
 
-它检查三件事：皮肤 `styles` 里的模块按**字母序**拼起来、去掉位置无关的文件（`fonts.css` / `tokens.css` / `bridge-codex.css` / `base/skin-assets.css`，脚本逐条核过它们确实只有 `@font-face` / 自定义属性 / `color-scheme`）后，必须等于 `index.css` 的完整展开——即 MW 上的层叠顺序 = 单文件顺序；`standalone.css` 展开后是 `index.css` 的子序列（同序）；皮肤 `styles` 里的模块不带 `dependencies`。
+### 几条关键的顺序约定
 
-- `chrome/`（皮肤骨架）排在通用组件、方舟组件、工具类与强制色**之后**：页眉里的 `.ak-btn` / `.ak-menu` / `.ak-fab` 等靠同特指度后到覆盖。以前骨架在 `utilities.css` / `forced-colors.css` 之前，挪到最后前核过：工具类在骨架元素上只有 `!important` 的 `ak-only-mobile`，强制色规则与骨架只有一处同特指度冲突（搜索面板的加载条轨道，已在 `chrome/search-palette.css` 里给回），首页 / 干员页在各模式和强制色模式下的计算样式快照都零差异。
-- `base/`（正文排版）排在所有组件**之前**：组件靠同特指度后到覆盖正文规则；正文规则本身都带 `:not(:where(.ak-not-prose, .ak-not-prose *))`，模板用 `ak-not-prose` 整块退出（见[设计理念 · prose / not-prose](/foundations/principles#prose-not-prose)）。
-- `scope.css` 在 `base/` 之后、组件之前（它是 `skins.akds.components` 的开头）：`body.skin-arknights` / `.ak-scope` 上挂排版基线；别的宿主上还要把宿主的元素规则、裸控件、链接色换成 Arknights 皮肤上组件看到的那一套（见[作用域](/components/scope)）。`base/print.css` 的 body 前景色因此写成 `html body.skin-arknights`，高一档才压得住。
-- 每层内部的顺序也有意义：`components/title-reset.css` 在全部组件之后、`keyframes.css` 收齐动画；`arknights/table-numerals.css` 是方舟组件的最后一个；`chrome/responsive.css` 收齐断点、放骨架最后（同选择器同特指度的规则靠先后生效，见[响应式](/chrome/responsive)）。`forced-colors.css` 平时一条都不生效，压在组件层最后。
-- 拆分成按组件的文件之前，MW 按 base → skin → components → arknights → utilities 加载，而预览按 base → components → arknights → skin → utilities，两边不一致；现在统一成一套（视觉上验过的顺序）。
-- `chrome/demo-theme.css`（示例活动主题）与 `charinfo.css`（干员舞台的换皮草案）不在 `index.css`、也不进 `skin.json`。
+- **`base/` 排在组件之前**：让所有 `.ak-*` 组件样式都能自然覆盖正文默认规则；同时正文规则本身排除了 `.ak-not-prose` 子树。
+- **`scope.css` 紧跟 `base/` 之后、组件之前**：为正文及外部宿主提供排版基准与宿主样式重置，同时不阻挡后续组件规则生效。
+- **`chrome/` 排在最后**：页眉、搜索面板等骨架区域里复用了 `.ak-btn`、`.ak-menu` 等组件，排在最后即可直接按骨架需要覆写样式。
+- **层内收尾文件顺序敏感**：`components/title-reset.css` 必须在所有通用组件之后；`arknights/table-numerals.css` 必须在所有方舟组件之后；`chrome/responsive.css` 汇总全部断点规则，必须位于骨架层最后。
+- **不进入默认构建的文件**：示例活动主题 `chrome/demo-theme.css` 与干员舞台换皮草案 `charinfo.css` 不在 `index.css` 和 `skin.json` 中。
 
-## 体积
+## 体积参考
 
-实测（2026-09，`packages/css/src` 当前内容；gzip 为 `-9`）：
+以下为当前源码实测体积（`gzip -9`）：
 
-| 部分 | 未压缩 | gzip |
+| 模块 / 部分 | 源码未压缩 | gzip 后 |
 |---|---|---|
-| `skins.akds.base`（15 个文件：桥接 + 素材接口 + `base/`） | 59 KB | 17 KB |
-| `skins.akds.components`（80 个文件：令牌 + 作用域 + 组件 + 工具类 + 强制色；= `standalone.css` 的展开） | 191 KB | 49 KB |
-| `skins.akds.shell`（15 个文件：`chrome/`） | 71 KB | 20 KB |
-| **皮肤加载的 CSS 合计**（上三项） | **≈ 321 KB** | **≈ 84 KB** |
-| 同上，去掉注释与多余空白后（≈ ResourceLoader 压缩后） | ≈ 198 KB | ≈ 35 KB |
-| 字体：`fonts.css`（118 条 `@font-face`，另计） | 110 KB | 32 KB |
-| 字体文件 `fonts/`（另计，按需下载） | ≈ 5.0 MB 落盘 | — |
-| 别的皮肤上：`skins.akds.components`（去注释空白后） | ≈ 118 KB | ≈ 21 KB |
+| `skins.akds.base`（15 个文件） | 59 KB | 17 KB |
+| `skins.akds.components`（80 个文件，同 `standalone.css`） | 191 KB | 49 KB |
+| `skins.akds.shell`（15 个文件） | 71 KB | 20 KB |
+| **皮肤 CSS 源码合计** | **约 321 KB** | **约 84 KB** |
+| **经 ResourceLoader 压缩去除注释后（线上实际传输）** | **约 198 KB** | **约 35 KB** |
+| 其他皮肤单独加载 `skins.akds.components`（压缩后） | 约 118 KB | 约 21 KB |
+| 自托管字体样式 `fonts.css`（另计） | 110 KB | 32 KB |
 
-按文件 / 层（未压缩 / gzip）：tokens 33 / 9 KB · bridge-codex 5.5 / 1.5 KB · scope 13 / 4 KB · base 54 / 15 KB · components 62 / 17 KB · decor 8 / 2.5 KB · arknights 64 / 17 KB · chrome 71 / 20 KB · utilities 7 / 2 KB · forced-colors 4 / 1.5 KB。源码注释很多，未压缩的数字大约三成是注释；线上经 RL 压缩后才是实际传输量。`packages/css/src` 下全部 CSS（含各层 `index.css`、`standalone.css`、不进皮肤的 `charinfo.css` / `demo-theme.css`，不含 `fonts.css`）是 361 KB / 93 KB。
-
-- 需要时可以把 `decor/` + `arknights/` 拆成独立模块，只在内容页加载。
-- 字体按需下载：Noto Sans SC 沿用 Google 的 101 片 `unicode-range` 切分（共 ≈ 4.5 MB），一页典型下 5–15 片（每片 2–77 KB）；Novecento（4 × 12 KB）+ Bender（2 × 12 KB）+ 拉丁 OFL 三族（≈ 270 KB）按用到的字重一次性。
-- 脚本（未压缩 / gzip）：`skin.js` 21 / 8 KB、`sidebar-tree.js` 14 / 5 KB、`search-palette.js` 35 / 11 KB、`search-providers.js` 9 / 4 KB。面板核心可以拆成独立模块在触发器 hover / focus 时预取（见[搜索面板](/chrome/search#在-mediawiki-里)）。
-- 图片：白色线稿 PNG 在 100–200px，建议转 SVG / WebP。
-- 缓存：ResourceLoader 版本化；主题类在 `<html>` 上，无 FOUC。
+**关于字体与脚本开销**：
+- 字体文件采用按需下载：Noto Sans SC 按 Google Fonts 标准切分为 101 个 `unicode-range` 分片（总计约 4.5 MB），单个常规中文页面实际只下载其中 5–15 片；拉丁字体按实际用到的字重一次性加载。
+- 皮肤脚本压缩前体积约 `skin.js` 21 KB（gzip 8 KB）、`sidebar-tree.js` 14 KB（5 KB）、`search-palette.js` 35 KB（11 KB）、`search-providers.js` 9 KB（4 KB）。悬浮搜索面板核心可按需拆分为独立模块，在用户悬停或聚焦搜索框时预加载。

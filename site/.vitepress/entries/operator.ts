@@ -1,13 +1,14 @@
 import type { ComponentEntry } from "../registry";
 
-/** 方舟 · 干员身份：稀有度 / 职业 / 精英化 / 潜能 / 等级 / 信赖，以及拼起来的干员卡 / 条目 */
+/** 方舟 · 干员身份 */
 export default [
   {
     id: "rarity",
     group: "arknights",
+    category: "operator",
     name: "Rarity",
     zh: "稀有度",
-    description: "星级：CSS 星形（游戏黄 / 正文色 / 稀有度色阶）或游戏原图；[data-rarity] 给表格 / 卡片的稀有度色轨。",
+    description: "展示干员星级（纯 CSS 星形或游戏原图），并提供 data-rarity 属性用于统一驱动稀有度配色。",
     css: { files: ["arknights/rarity.css"], status: "ready" },
     vue: { dir: "Rarity", components: ["AkRarity"], status: "experimental" },
     storybook: "arknights-rarity",
@@ -15,9 +16,10 @@ export default [
   {
     id: "profession",
     group: "arknights",
+    category: "operator",
     name: "Profession",
     zh: "职业 / 分支",
-    description: "职业 / 分支图标（游戏白线稿，亮色主题下反相）与带文字的职业 / 分支名。",
+    description: "展示干员的职业与分支图标及名称；白色线稿图标在浅色主题下会自动反色。",
     css: { files: ["arknights/profession.css"], status: "ready" },
     vue: { dir: "Profession", components: ["AkProfession", "AkProfessionLabel"], status: "experimental" },
     storybook: "arknights-profession",
@@ -25,9 +27,10 @@ export default [
   {
     id: "elite",
     group: "arknights",
+    category: "operator",
     name: "Elite",
     zh: "精英化",
-    description: "精英阶段图标 + 标签字「精英二 Lv60」：材料表行头、天赋条件、解锁需求里用。",
+    description: "精英化阶段图标与等级文本（如「精英二 Lv60」），常用于材料表、天赋条件与解锁需求。",
     css: { files: ["arknights/elite.css"], status: "ready" },
     vue: { dir: "Elite", components: ["AkElite"], status: "experimental" },
     storybook: "arknights-elite",
@@ -35,9 +38,10 @@ export default [
   {
     id: "potential",
     group: "arknights",
+    category: "operator",
     name: "Potential",
     zh: "潜能 / 专精",
-    description: "潜能 1–6、专精 1–3 的游戏图标，默认坐在深色底座上。",
+    description: "展示潜能 1–6 阶与技能专精 1–3 阶的游戏内图标，默认配有深色底衬。",
     css: { files: ["arknights/potential.css"], status: "ready" },
     vue: { dir: "Potential", components: ["AkPotential", "AkSpecialization"], status: "experimental" },
     storybook: "arknights-potential",
@@ -45,9 +49,10 @@ export default [
   {
     id: "level",
     group: "arknights",
+    category: "operator",
     name: "Level",
     zh: "等级",
-    description: "等级读数「LV 90」：LV 小标坐在数字基线上；灰块版与阶段选择器 / 信赖同一条线。",
+    description: "游戏风格的等级读数（如「LV 90」），可单独展示，也可作为灰色块与阶段选择器并排使用。",
     css: { files: ["arknights/level.css"], status: "ready" },
     vue: { dir: "Level", components: ["AkLevel"], status: "experimental" },
     storybook: "arknights-level",
@@ -55,9 +60,10 @@ export default [
   {
     id: "phase-tabs",
     group: "arknights",
+    category: "operator",
     name: "Phase Tabs",
     zh: "阶段选择器",
-    description: "精英阶段 E0 / E1 / E2 单选：属性计算器、攻击范围这类按阶段重算的数据用。",
+    description: "用于在精英 0 / 1 / 2 阶段间单选切换，适合属性计算器、攻击范围等随阶段变化的数据展示。",
     css: { files: ["arknights/phase-tabs.css"], status: "ready" },
     vue: { dir: "PhaseTabs", components: ["AkPhaseTabs"], status: "experimental" },
     storybook: "arknights-phase-tabs",
@@ -65,9 +71,10 @@ export default [
   {
     id: "trust",
     group: "arknights",
+    category: "operator",
     name: "Trust",
     zh: "信赖",
-    description: "信赖读数：红心 + 百分比，模组 / 档案的解锁需求里用。",
+    description: "带心形图标的信赖百分比读数，常用于模组与干员档案的解锁条件。",
     css: { files: ["arknights/trust.css"], status: "ready" },
     vue: { dir: "Trust", components: ["AkTrust"], status: "experimental" },
     storybook: "arknights-trust",
@@ -75,9 +82,10 @@ export default [
   {
     id: "pot-list",
     group: "arknights",
+    category: "operator",
     name: "Pot List",
     zh: "潜能提升一览",
-    description: "潜能 2–6 各一格（图标 + 小标 + 效果），当前潜能已生效的格子点亮。= 现网 {{潜能提升}}。",
+    description: "依次列出潜能 2–6 阶的效果并高亮已生效条目，对应现网 {{潜能提升}}。",
     css: { files: ["arknights/pot-list.css"], status: "ready" },
     vue: { dir: "PotList", components: ["AkPotList", "AkPot"], status: "experimental" },
     storybook: "arknights-pot-list",
@@ -86,9 +94,10 @@ export default [
   {
     id: "op-card",
     group: "arknights",
+    category: "operator",
     name: "Op Card",
     zh: "干员卡",
-    description: "游戏干员列表卡：方形头像 + 左上星级 / 左下职业 / 右下精英 + 稀有度色线；网格、异格一览、首页亮点干员。",
+    description: "方形头像卡片，角标集成星级、职业与精英阶段，底部带稀有度色线；适合列表网格与首页展示。",
     css: { files: ["arknights/op-card.css"], status: "ready" },
     vue: { dir: "OpCard", components: ["AkOpCard", "AkOpGrid"], status: "experimental" },
     storybook: "arknights-op-card",
@@ -96,9 +105,10 @@ export default [
   {
     id: "op-row",
     group: "arknights",
+    category: "operator",
     name: "Op Row",
     zh: "干员条目",
-    description: "干员横向条目：列表 / 表格里一行一位——带稀有度色条的头像 + 名字 + 第二行小字。",
+    description: "横向干员摘要行，包含带稀有度色条的头像、干员名与副信息，适合放进列表或表格单元格。",
     css: { files: ["arknights/op-row.css"], status: "ready" },
     vue: { dir: "OpRow", components: ["AkOpRow"], status: "experimental" },
     storybook: "arknights-op-row",

@@ -31,7 +31,7 @@ const copy = (s: string) => navigator.clipboard?.writeText(s);
   </div>
   <table v-else-if="themed" class="akd-tokens">
     <thead>
-      <tr><th>令牌</th><th>档案（亮）</th><th>终端（暗）</th><th>说明</th></tr>
+      <tr><th>变量名</th><th>档案（浅色）</th><th>终端（深色）</th><th>说明</th></tr>
     </thead>
     <tbody>
       <tr v-for="t in tokens" :key="t.name">
@@ -46,7 +46,7 @@ const copy = (s: string) => navigator.clipboard?.writeText(s);
   </table>
   <table v-else class="akd-tokens">
     <thead>
-      <tr><th>令牌</th><th>值</th><th v-if="hasCompact" title="视口 ≤ 639px（functional/compact）">手机</th><th v-if="sample">样张</th><th>说明</th></tr>
+      <tr><th>变量名</th><th>值</th><th v-if="hasCompact" title="手机等窄屏（视口 ≤ 639px）">手机</th><th v-if="sample">样张</th><th>说明</th></tr>
     </thead>
     <tbody>
       <tr v-for="t in tokens" :key="t.name">
@@ -54,7 +54,7 @@ const copy = (s: string) => navigator.clipboard?.writeText(s);
         <td><code>{{ css(t, "light") }}</code></td>
         <td v-if="hasCompact">
           <code v-if="compactOf(t)" :title="compactOf(t)!.css">{{ compactOf(t)!.resolved }}</code>
-          <span v-else class="akd-props__none">同左</span>
+          <span v-else class="akd-props__none">同桌面</span>
         </td>
         <td v-if="sample">
           <span v-if="sample === 'size'" :style="{ fontSize: `var(${t.name})`, lineHeight: 1.2 }">罗德岛 Rhodes</span>

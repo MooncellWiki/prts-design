@@ -1,13 +1,14 @@
 import type { ComponentEntry } from "../registry";
 
-/** 表单控件：CSS 都在 components/form.css（与 base/forms.css 的裸控件同一套尺寸 / 颜色 / 状态）；单选按钮组借 button.css 的 .ak-btn-group */
+/** 通用 · 表单控件 */
 export default [
   {
     id: "field",
     group: "components",
+    category: "form",
     name: "Field",
     zh: "表单字段",
-    description: "标签 + 控件 + 说明 / 校验文案。字段里的控件自动关联标签、说明与出错状态。",
+    description: "组合标签、输入控件与辅助说明或校验错误提示，并自动为内部控件关联无障碍属性。",
     css: { files: ["components/form.css"], status: "ready" },
     vue: { dir: "Field", components: ["AkField"], status: "experimental" },
     storybook: "components-field",
@@ -15,9 +16,10 @@ export default [
   {
     id: "input",
     group: "components",
+    category: "form",
     name: "Input",
     zh: "输入框",
-    description: "单行 / 多行文字输入。30 / 36 / 44 三档与按钮同高；前后缀与按钮拼成输入组。",
+    description: "单行或多行文本输入，提供与按钮高度对齐的三档尺寸，并可搭配前后缀或按钮组成输入组。",
     css: { files: ["components/form.css"], status: "ready" },
     vue: { dir: "Input", components: ["AkInput", "AkInputGroup"], status: "experimental" },
     storybook: "components-input",
@@ -25,9 +27,10 @@ export default [
   {
     id: "input-number",
     group: "components",
+    category: "form",
     name: "InputNumber",
     zh: "数字输入",
-    description: "常显 − / + 的步进器：等级、信赖、材料数量。方向键步进，Home / End 到上下限。",
+    description: "带加减按钮的数字步进输入框，适合等级、信赖、材料数量等需要微调的数值，支持键盘上下键步进。",
     css: { files: ["components/form.css"], status: "ready" },
     vue: { dir: "InputNumber", components: ["AkInputNumber"], status: "experimental" },
     storybook: "components-inputnumber",
@@ -35,9 +38,10 @@ export default [
   {
     id: "select",
     group: "components",
+    category: "form",
     name: "Select",
     zh: "下拉选择",
-    description: "原生 <select> 换肤：与裸下拉同一枚 ▾，列表与键盘是浏览器自己的。",
+    description: "美化外观后的原生 <select> 选择框，完整保留各平台原生下拉列表与键盘交互体验。",
     css: { files: ["components/form.css"], status: "ready" },
     vue: { dir: "Select", components: ["AkSelect"], status: "experimental" },
     storybook: "components-select",
@@ -45,9 +49,10 @@ export default [
   {
     id: "checkbox",
     group: "components",
+    category: "form",
     name: "Checkbox",
     zh: "复选框",
-    description: "18px 直角勾选框，选中主色实底；复选组可限制最多选几个，全选框用半选。",
+    description: "直角勾选框，支持半选状态；搭配复选组使用时可设置最多可选数量。",
     css: { files: ["components/form.css"], status: "ready" },
     vue: { dir: "Checkbox", components: ["AkCheckbox", "AkCheckboxGroup"], status: "experimental" },
     storybook: "components-checkbox",
@@ -55,9 +60,10 @@ export default [
   {
     id: "radio",
     group: "components",
+    category: "form",
     name: "Radio",
     zh: "单选",
-    description: "圆形单选（系统里唯一的圆）；单选按钮组是「列表 / 网格 / 表格」这类分段控件。",
+    description: "用于在多个互斥选项中单选，除常规圆形单选框外，也提供分段按钮组形态用于切换视图。",
     css: { files: ["components/form.css", "components/button.css"], status: "ready" },
     vue: { dir: "Radio", components: ["AkRadioGroup", "AkRadio", "AkRadioButton"], status: "experimental" },
     storybook: "components-radio",
@@ -65,9 +71,10 @@ export default [
   {
     id: "switch",
     group: "components",
+    category: "form",
     name: "Switch",
     zh: "开关",
-    description: "方形开关，开 = 游戏内 toggle_on 蓝。立即生效的二元设置。",
+    description: "方形二元开关，用于点击后立即生效的开启/关闭设置。",
     css: { files: ["components/form.css"], status: "ready" },
     vue: { dir: "Switch", components: ["AkSwitch"], status: "experimental" },
     storybook: "components-switch",
@@ -75,9 +82,10 @@ export default [
   {
     id: "slider",
     group: "components",
+    category: "form",
     name: "Slider",
     zh: "滑杆",
-    description: "原生 range 换肤：方形滑块、4px 轨道。等级、信赖这类在区间里拖的值。",
+    description: "基于原生滑动条的方舟风格数值调节器，适合在固定范围内拖动调节等级或信赖度。",
     css: { files: ["components/form.css"], status: "ready" },
     vue: { dir: "Slider", components: ["AkSlider"], status: "experimental" },
     storybook: "components-slider",
@@ -85,9 +93,10 @@ export default [
   {
     id: "search",
     group: "components",
+    category: "form",
     name: "Search",
     zh: "搜索框",
-    description: "放大镜 + 输入框 + 快捷键键帽，同页眉里无 JS 时的搜索表单。",
+    description: "带搜索图标、清除按钮与快捷键提示的搜索输入组件。",
     css: { files: ["components/form.css"], status: "ready" },
     vue: { dir: "Search", components: ["AkSearch"], status: "experimental" },
     storybook: "components-search",
@@ -95,9 +104,10 @@ export default [
   {
     id: "kbd",
     group: "components",
+    category: "form",
     name: "Kbd",
     zh: "键帽",
-    description: "快捷键提示：直角 1px 边、底边略重、等宽 10px。",
+    description: "用于呈现键盘按键或快捷键组合的小型标签。",
     css: { files: ["components/form.css"], status: "ready" },
     vue: { dir: "Kbd", components: ["AkKbd"], status: "experimental" },
     storybook: "components-kbd",

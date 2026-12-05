@@ -4,11 +4,13 @@ import CssSelectors from "../.vitepress/theme/components/CssSelectors.vue";
 
 # 表格
 
-`base/tables.css`：`{| class="wikitable"` 是 PRTS 用得最多的结构——干员一览、属性、材料、掉落，几乎每页都有。表格是数据，不是装饰：浅底表头、1px 细线，数字列右对齐。
+`base/tables.css` 用于美化 Wiki 中最常用的 `{| class="wikitable"` 数据表，以及 Cargo 查询结果和系统核心表格。PRTS 表格以清晰呈现数据为先，采用浅底表头、1px 细网格线和等宽右对齐数字，不做多余装饰。
 
-## wikitable
+## 基本样式（wikitable）
 
-表头 `th` 浅一档的底、加粗居中；单元格 1px `--ak-border` 细线。行悬停默认没有，一行一条记录的数据表加 `ak-hover` 才有（见下「修饰类」）。可排序表（`sortable` → jquery.tablesorter）的表头右侧是 `⇅`，当前排序列换成青色 `↑` / `↓`。
+表头单元格 `th` 使用浅一档背景色，文字加粗居中；普通单元格使用 1px `--ak-border` 细线分隔。表格默认不开启行悬停高亮，仅在显式添加 `ak-hover` 类时生效。
+
+对于可排序表格（添加 `sortable` 类，由 `jquery.tablesorter` 驱动），表头右侧会显示 `⇅` 图标；点击排序后，当前排序列会切换为青色 `↑` 或 `↓`。
 
 ```html demo
 <div class="ak-table-scroll"><table class="wikitable jquery-tablesorter ak-striped ak-hover" style="width:100%">
@@ -20,11 +22,18 @@ import CssSelectors from "../.vitepress/theme/components/CssSelectors.vue";
 </table></div>
 ```
 
-单元格里的干员行、稀有度、职业是方舟组件（[干员行](/arknights/op-row)、[稀有度](/arknights/rarity)、[职业](/arknights/profession)），表格本身只管线与底。
+示例中单元格内部的干员行、稀有度星级和职业图标属于方舟专用组件，分别见[干员行](/arknights/op-row)、[稀有度](/arknights/rarity)和[职业](/arknights/profession)；表格样式本身只负责网格线与底色。
 
-## th 当行头
+## 纵向行头（th 当行头）
 
-PRTS 大量表格把 `th` 竖着当行头用（属性表 / 信息表）。加粗的 2px 底线只压在「整行都是 `th`、且下一行是数据行」的真正表头行下面（多行表头只压最后一行）；行头列每格只有普通 1px 线，与右侧 `td` 对齐，不会一格一道。靠 `:has()` 判断，不支持的浏览器退化为一律 1px，只靠底色区分。
+PRTS 中的属性表和信息表经常将 `th` 竖排用作行头。皮肤会自动区分**列头行**与**纵向行头**：
+
+- 只有「整行全是 `th`，且紧随其后的是数据行」的真正表头行下方，才会绘制加粗的 2px 分隔底线；多行表头仅在最后一行表头下方加粗。
+- 竖排的行头单元格保持普通的 1px 细线，与右侧 `td` 严密对齐，避免出现每一格都被粗线隔断的视觉杂乱。
+
+::: details 浏览器兼容说明
+上述表头识别依赖 CSS `:has()` 选择器。在不支持 `:has()` 的旧版浏览器中，所有边框会优雅降级为统一的 1px 细线，仅通过浅底色区分表头与数据单元格。
+:::
 
 ```html demo
 <div class="ak-flex-col ak-gap-4">
@@ -46,21 +55,23 @@ PRTS 大量表格把 `th` 竖着当行头用（属性表 / 信息表）。加粗
 
 ## 数字列
 
-`td.num`（或格子里的 `.num`）右对齐 + `tabular-nums`。**表格数字一律用正文字体**：思源的数字默认等宽，列天然对齐；Bender 的数字是比例宽度、子集不带 `tnum`，小字号又细，对不齐。HUD 数字类（`.ak-num` 等）掉进表格也会被 `arknights/table-numerals.css` 兜回正文字体（见[字体排印 · Bender 的使用边界](/foundations/typography#bender-的使用边界)）。
+给数值单元格加上 `td.num` 或在单元格内部使用 `.num` 后，数字会自动右对齐并启用等宽数字 `tabular-nums`，方便纵向对比数值。
 
-## 修饰类
+**表格中的数字一律使用正文字体。** 思源黑体的数字天然等宽，列对齐准确；而 Bender 展示字体的数字是比例宽度、字集不含 `tnum` 特性且在小字号下偏细，放进表格会参差不齐。即使把带 `.ak-num` 等展示类的数字放进表格，也会由 `arknights/table-numerals.css` 自动兜底回正文字体。详见[字体与排版 · Bender 字体的使用边界](/foundations/typography#bender-字体的使用边界)。
 
-写在 `class="wikitable …"` 里，可以叠加：
+## 修饰类与横向滚动
 
-| 类 | 作用 |
-|---|---|
-| `ak-striped` | 斑马纹（偶数行浅底） |
-| `ak-hover` | 悬停行变浅（`--ak-bg-hover`）。只给一行一条记录的数据表：属性表（一行并排几组键值）、导航 / 总览表、带 `rowspan` 的表里，一行的格子彼此没有关系，整行变色反而误导，所以默认不开 |
-| `ak-compact` | 紧凑内边距（`.25em .5em`），信息密的对照表用 |
-| `ak-dense` | 12px 字号 |
-| `ak-borderless` | 去掉竖线，只留横线 |
-| `ak-sticky-head` | 首行表头吸顶（停在页眉下沿） |
-| `th.ak-th-accent` | 表头顶部 3px 青条（画在格子里：collapse 表格里 `border-image` 无效，3px 的 `border-top` 又会和 1px 竖线斜接） |
+以下修饰类可直接叠加写在 `class="wikitable …"` 中：
+
+| 类名 | 效果 | 适用场景 |
+|---|---|---|
+| `ak-striped` | 斑马纹（偶数行浅底） | 行数较多的列表页、一览表 |
+| `ak-hover` | 鼠标悬停行高亮（`--ak-bg-hover`） | **仅用于「一行一条记录」的数据表**；属性键值表、导航总览表或含 `rowspan` 的表格同行单元格彼此独立，整行高亮反而容易误导，因此默认不开启 |
+| `ak-compact` | 紧凑内边距（`.25em .5em`） | 信息密集的数值对照表 |
+| `ak-dense` | 12px 小字号 | 宽表或密集数据展示 |
+| `ak-borderless` | 隐藏竖线，仅保留横线 | 偏轻量的材料表、清单表 |
+| `ak-sticky-head` | 首行表头吸顶，滚动时紧贴页眉下沿 | 很长的纵向数据表 |
+| `th.ak-th-accent` | 表头顶部增加 3px 青色强调条 | 需要突出表头的独立数据卡片 |
 
 ```html demo
 <table class="wikitable ak-compact ak-borderless" style="width:100%">
@@ -71,13 +82,21 @@ PRTS 大量表格把 `th` 竖着当行头用（属性表 / 信息表）。加粗
 </table>
 ```
 
-宽表外面包一层 `<div class="ak-table-scroll">` 横向滚动；手机（≤639）上所有 `wikitable` 都会自动变成可横滚的块（规则在[皮肤骨架 · 响应式](/chrome/responsive)）。收起的折叠表（`mw-collapsed`）此时只剩一行标题，标题行撑满表格宽度，不随标题文字长短变。
+::: tip 宽表滚动与折叠表格
+- 桌面端遇到超宽表格时，可在外层包裹 `<div class="ak-table-scroll">` 实现横向滚动。
+- 手机端（`≤ 639px`）下，所有 `wikitable` 会自动转为可横向滚动的块级容器，无需手动包裹。详见[皮肤骨架 · 响应式](/chrome/responsive)。
+- 可折叠表格在收起状态（`mw-collapsed`）下仅显示标题行，且会自动撑满原表格宽度，不会因标题文字较短而塌缩。
+:::
 
-## 其它表格
+::: details 实现细节：`th.ak-th-accent` 的色条绘制
+在 `border-collapse: collapse` 的表格中，`border-image` 无法生效；如果直接写 3px 的 `border-top`，又会在转角处与 1px 竖线斜接出缺口。因此 `th.ak-th-accent` 是把 3px 青色条直接绘制在表头单元格内部，保持绝对直角。
+:::
 
-Cargo 查询结果 `.cargoTable`、核心特殊页面的 `table.mw-datatable` 用同一套线与表头底。`.wikitable` 自己也写了 `border-collapse`：`Special:Version` 这类核心 PHP 生成的 wikitable 不在 `.mw-parser-output` 里，不写的话会退回 `separate`，每格变成一个个带 2px 缝的小框。
+## 其他表格与表单适配
 
-落进表格的裸 `<input>` / `<select>`（属性计算器、筛选栏）自动收到 30px 紧凑档，见[表单控件](/content/forms#落进表格)。
+- **Cargo 与核心数据表**：Cargo 扩展输出的 `.cargoTable` 以及 MediaWiki 核心特殊页面的 `table.mw-datatable`，都会自动沿用与 `wikitable` 一致的边框与表头样式。
+- **正文容器外的 `wikitable`**：样式中已为 `.wikitable` 显式声明 `border-collapse`，确保像 `Special:Version` 这样由核心 PHP 直接渲染、不在 `.mw-parser-output` 内的表格也能正常合并边框，不会退化为带缝隙的 `separate` 框线。
+- **表格内的表单元素**：放在表格单元格内的原生 `<input>`、`<select>` 与 `<button>`（例如属性计算器、筛选栏）会自动切换为 30px 紧凑高度，详见[表单控件 · 表格内的表单元素](/content/forms#表格内的表单元素)。
 
 ## CSS
 

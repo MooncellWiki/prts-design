@@ -3,23 +3,28 @@ title: 骨架屏 Skeleton
 component: skeleton
 ---
 
-内容到之前先占住它的形状，加载完不跳版。底色在表面 2 与表面 3 之间扫光（1.4s 一轮）。写法同 Naive UI 的 `n-skeleton`：`text` / `circle` / `repeat` / `width` / `height`。
+骨架屏用于在真实内容加载完成前预先占住对应的版式形状，避免内容到达后发生布局跳动。占位底色会在表面 2 与表面 3 之间循环扫光（每轮 1.4 秒）。
 
-## 形状 · 尺寸
+## 形状与尺寸
 
-不写形状时是 1em 高、占满一行的块，配 `height` 画图片 / 卡片封面的占位（`height="120"` = CSS 的 `.ak-skeleton--rect`）；`text` 是文字行（.9em 高、上下 .35em，一组里最后一行 60% 宽），配 `repeat` 画一段；`circle` / `square` 宽高相等、由 `width` 定（头像、道具）。数字按 px，字符串原样（`"60%"`）。
+组件通过 `text`、`circle`、`square`、`repeat`、`width` 与 `height` 组合出不同占位形态：
+
+- **默认矩形块**：不指定形状时为 `1em` 高、占满整行的色块；配合 `height` 可用作图片或卡片封面的占位（例如 `height="120"` 对应 CSS 的 `.ak-skeleton--rect`）。
+- **文字行**：设置 `text` 渲染为模拟正文的细条（高 `0.9em`、上下间距 `0.35em`，连续多行时最后一行自动缩为 60% 宽）；配合 `repeat` 可快速生成一段多行文本占位。
+- **圆形与方形**：设置 `circle` 或 `square` 时宽高自动相等，边长由 `width` 指定，适合头像或道具图标占位。
+- `width` 与 `height` 传入数字时默认按 `px` 计算，传入字符串（如 `"60%"`）时原样应用。
 
 @demo Skeleton/Shapes
 
-## 拼成列表占位
+## 组合为列表占位
 
-照真实内容的版式拼：头像位一个方块、名字一短行、副信息一长行。加载中的容器标 `aria-busy="true"`。
+建议按照真实内容的版式拼接骨架元素，例如左侧放置一个方形头像位，右侧配一行短标题与一行长副信息。正在加载的外层容器应标注 `aria-busy="true"`。
 
 @demo Skeleton/Layout
 
 ## 可访问性
 
-骨架对读屏隐藏（`aria-hidden`）——它只是形状，没有信息。「正在加载」由外层容器的 `aria-busy` 或一枚[加载](/components/spinner)（`role="status"`）说。
+骨架占位块默认对屏幕阅读器隐藏（`aria-hidden="true"`），因为它仅用于视觉排版，本身不传递实际信息。「正在加载」的状态提示应由外层容器的 `aria-busy="true"` 或[加载 Spinner](/components/spinner)（自带 `role="status"`）负责传达。
 
 ## Vue API
 
@@ -27,6 +32,14 @@ component: skeleton
 
 ## CSS 实现
 
-`<span class="ak-skeleton ak-skeleton--text"></span>`；宽高不同的占位在模板里写 `style="width: …"`。
+纯 HTML 中使用 `.ak-skeleton` 配合形状修饰类（`.ak-skeleton--text`、`.ak-skeleton--rect`、`.ak-skeleton--square`、`.ak-skeleton--circle`）即可，不同宽高可直接通过内联 `style` 指定：
+
+```html
+<div aria-busy="true">
+  <span class="ak-skeleton ak-skeleton--square" style="width: 48px" aria-hidden="true"></span>
+  <span class="ak-skeleton ak-skeleton--text" style="width: 40%" aria-hidden="true"></span>
+  <span class="ak-skeleton ak-skeleton--text" aria-hidden="true"></span>
+</div>
+```
 
 <CssClasses :files="['components/skeleton.css']" />

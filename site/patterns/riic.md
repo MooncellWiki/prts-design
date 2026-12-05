@@ -4,106 +4,94 @@ title: 后勤技能一览
 
 # 后勤技能一览
 
-列表 / 筛选页的样例：现网[后勤技能一览](https://prts.wiki/w/%E5%90%8E%E5%8B%A4%E6%8A%80%E8%83%BD%E4%B8%80%E8%A7%88)换成[干员一览](/patterns/operators)那套排布——一条提示 → 筛选（设施 / 作用对象 / 解锁阶段 / 干员稀有度 / 干员职业）→ 搜索 / 排序 / 两种显示方式 → 条数 · 已选条件 · 复制链接 · 分页 → 结果。现网这页不是 Widget：正文是 <code v-pre>{{后勤技能信息/store}}</code> 的 Cargo 输出，10 个设施各一张默认折叠的 wikitable（图标 / 名称 / 描述 / 持有干员），720 行、929 个「干员 × 技能」条目，没有搜索和筛选，看一条技能谁有要先展开那个设施再往下翻。这里把数据改从游戏的 `building_data` 来（现网那张表本来就是它的誊抄），多出游戏里有、现网没有的几样：设施次序 / 技能次序、作用对象、效率、技能名条的底色、按精英阶段替换的技能链；见[对着游戏](#对着游戏)。
+本页将 prts.wiki 现网[后勤技能一览](https://prts.wiki/w/%E5%90%8E%E5%8B%A4%E6%8A%80%E8%83%BD%E4%B8%80%E8%A7%88)重构为与[干员一览](/patterns/operators)一致的筛选浏览页。整体按 **顶部提示 → 五行筛选 → 工具条（搜索 / 排序 / 视图切换）→ 结果栏（计数 / 已选条件 / 复制链接 / 分页）→ 结果区** 组织。
 
-源文件 `preview/_src/pages/riic.html`，`python3 scripts/build-preview.py` 生成。数据是游戏数据整理成的快照 `preview/vendor/riic/data.js`（763 条技能、432 位干员，`python3 scripts/build-riic-data.py --gamedata <torappu 解包的 gamedata 目录>` 重新生成）；技能图标与头像不入库，运行时从 `torappu.prts.wiki` 取。设施的白色线稿 `preview/assets/building/`（10 张）取自游戏进驻面板的 `buff_icon_hub`。
+现网页面并非小工具，而是由 <code v-pre>{{后勤技能信息/store}}</code> 查询 Cargo 生成的 10 张默认折叠表格（720 行、929 个「干员 × 技能」条目），缺乏筛选和搜索。新版直接对接游戏 `building_data` 数据，补全了设施与技能次序、作用对象、效率值、设施专属色和精英阶段升级替换链，并新增按干员浏览的「干员视图」。
+
+- **源文件与构建**：`preview/_src/pages/riic.html`，运行 `python3 scripts/build-preview.py` 生成预览页。
+- **数据与素材**：快照位于 `preview/vendor/riic/data.js`（763 条技能、432 位干员，可用 `python3 scripts/build-riic-data.py --gamedata <torappu 解包的 gamedata 目录>` 重新生成）；技能图标与干员头像运行时取自 `torappu.prts.wiki`，10 张设施白色线稿位于 `preview/assets/building/`。
 
 <PageFrame page="riic.html" />
 
 ## 页面与皮肤的分工
 
-- **页面这半**：开头那条「如需了解后勤技能中出现的各种中间产物……」是页面正文里的 <code v-pre>{{参阅}}</code>（一条 <code v-pre>{{Cbox2}}</code>），不归 Widget 管。
-- **Widget 这半**：其余都是 Widget 的输出，挂到 `#root`。样例页里那段脚本是 Widget 的替身；生产环境 = prts-widgets 用 `@mooncellwiki/prts-design-vue` 输出同样的结构——`.ak-*` 是设计系统组件，`.rs-*` 是这页自己的排布，放 Widget 的样式表。根节点标 `ak-not-prose`。
-- **皮肤这半**：同干员一览，这页没有目录（现网有：10 个设施各一章——这里设施是筛选芯片 + 结果里吸顶的分组标题，目录没有用处了）。
+- **页面层**：开头的「中间产物说明」沿用正文里的 <code v-pre>{{参阅}}</code>（<code v-pre>{{Cbox2}}</code>），不归小工具管理。
+- **Widget 层**：其余筛选与结果区域均由小工具挂载至 `#root` 渲染。生产环境由 `prts-widgets` 使用 `@mooncellwiki/prts-design-vue` 输出同等结构（通用组件用 `.ak-*`，页面专属排布 `.rs-*` 放小工具样式表），数据可由后端注入或前端直接读取 gamedata JSON；预览页由本地演示脚本模拟。根节点标注 `ak-not-prose`。
+- **皮肤层**：原先 10 个设施章节已转为筛选芯片与结果吸顶分组，不再需要右侧目录，皮肤自动采用无目录宽布局（详见[干员一览 · 页面与皮肤的分工](/patterns/operators#页面与皮肤的分工)）。
 
-## 数据从哪来
+## 筛选与搜索
 
-现网这页的数据链是：游戏数据 → 编辑用 <code v-pre>{{后勤技能信息/store}}</code> 誊进 Cargo（技能名 / 房间 / 图标 / 描述）+ 干员页的 <code v-pre>{{后勤技能}}</code> 存持有关系 → 页面查 Cargo 拼表。这页直接读游戏数据（torappu 解包的 gamedata）：
+五行筛选遵循[干员一览](/patterns/operators#筛选)的统一交互（行内「或」、行间「且」、行标签左缘青条、无结果项淡化 `.is-empty`、已选条件在结果栏汇总、移动端收起为「筛选」按钮）：
 
-| 表 | 取了什么 | 用在哪 |
+- **设施**：10 个基建设施，芯片带游戏原版白色线稿图标（CSS `mask` 着设施专属色，选中后自动跟随文字反色）。
+- **作用对象（按需展开）**：仅在选中制造站、加工站或训练室时出现，按设施分段（对应制造产物、加工材料类别与训练职业）。条件**仅约束所属设施的技能**——例如同时选中制造站和加工站再点「贵金属」，不会误筛掉加工站技能。
+- **解锁阶段**：精英零 / 精英零 30 级 / 精英一 / 精英二，配精英化图标。
+- **干员稀有度 / 干员职业**：写法同干员一览（星级数字、职业线稿）。
+- **持有干员联动淡化**：后三行条件作用于持有干员——只要一条技能至少有一位持有者满足条件就会保留；不符合条件的持有干员自动淡化显示（`.is-dim`，悬停恢复清晰）并排到后方，方便读者同时看清「这条技能还有谁拥有」。
+- **全文搜索高亮**：同时检索技能名、描述（含术语释义）与持有干员名，命中片段以 `<mark>` 实时高亮（仅替换文本节点，不破坏内部标签结构）。
+
+## 排序与结果展示
+
+结果栏条数随当前视图切换：技能视图统计技能数（`共 763 条技能` / `n / 763 条技能`），干员视图统计干员人数。
+
+- **排序**：采用「排序项下拉 + 升降序按钮」，支持**游戏顺序 / 效率 / 持有人数 / 技能名**。
+  - 按「游戏顺序」排列时，结果自动按设施分组，每组带吸顶组头（设施线稿 + 中文名 + 英文代号 + 本组计数 + 左缘设施色条）；切换其他排序时取消分组，每行自带设施名称。
+  - 按「效率」排序依据游戏内置效率值，并在技能行内标出「效率 N」。
+- **技能视图（默认）**：一行一条技能，分为三段——左侧 48px 方砖（游戏技能名条底色 + 白色技能图标）‖ 中间名称、解锁条件、效率、升级替换关系（「精英二替换为 ×××」/「由 ××× 升级而来」）与富文本描述 ‖ 右侧持有干员头像。
+  - 持有干员复用[干员卡](/arknights/op-card) `.ak-op-card--sm`（64px 纯头像，左上职业角标 + 右下星级角标），悬停或聚焦出纯 CSS [提示](/components/tooltip)显示名称、稀有度、职业与解锁条件。
+  - **精英解锁条件移出头像**：避免 64px 头像叠三枚角标遮挡面部。729 条所有持有者条件一致的技能在技能名旁写一次；其余 34 条条件不同的技能（如线索搜集·β）将持有者按解锁条件分段展示。超过 10 位持有者默认收起，点击「+N」展开。
+  - 容器窄于 860px 时，持有干员移至描述下方通栏排布，头像缩至 56px、方砖缩至 36px。
+  - 描述富文本直接由游戏数据转换，采用设计系统[富文本](/arknights/rich-text)样式（`.ak-rt-vup` / `vdown` / `kw` / `rem`）与宽版术语提示（`.ak-rt-term.ak-tip--wide`），颜色全部使用 CSS 变量不再硬编码。
+- **干员视图（新增）**：每张卡片展示一位干员（头像 + 名称）及其「技能 1」「技能 2」两槽（单槽的 104 位干员不渲染空槽），每槽按精英阶段依次列出完整技能升级链。干员视图支持「游戏顺序（稀有度降序 → `charId`）」与「名称」排序，被筛掉的技能在卡内淡化显示。
+
+## 分享链接
+
+新增地址栏 `#` 状态支持，格式与干员一览、道具一览一致：
+
+- **筛选参数**：`room=1-CONTROL;MANUFACTURE`、`target=1-gold;exp`、`phase=1-e0;e2`（`e0l30` 表示精英零 30 级）、`rarity=1-6;5`、`prof=1-WARRIOR`。
+- **其他参数**：`_s` 搜索词、`_o` 排序（`order-d` / `eff-d` / `holders-d` / `name-a`，游戏正序省略）、`_d=1` 干员视图。
+
+## 现网对照
+
+新版与现网数据的 763 条技能、432 位干员及 929 条「干员 × 技能」持有记录完全一致；同名不同条目（如精零与精二两版或跨设施同名技能）照旧分列并明确标出替换关系。
+
+| 现网实现 | 新版设计系统结构 | 说明 |
 |---|---|---|
-| `building_data.buffs` | 每条技能：`buffName` / `description`（富文本）/ `roomType` / `sortId` / `buffCategory` / `efficiency` / `targets` / `skillIcon` / `buffColor` · `textColor` | 行的全部；设施分组；排序；作用对象筛选；方砖颜色 |
-| `building_data.chars` | 每位干员两个技能槽 `buffChar[i].buffData`：按解锁条件 `cond`（精英阶段 + 等级）依次替换的技能链 | 持有干员；解锁阶段筛选；「替换为 / 由 … 升级而来」；干员视图 |
-| `building_data.rooms` · `buffSortData` | 设施名；制造站 / 加工站 / 训练室按效率排序时的分组（贵金属 / 作战记录 / 源石碎片、基建材料 / 精英材料 / 技巧概要 / 芯片、八个职业） | 设施芯片；作用对象芯片 |
-| `character_table` | 干员名 / 稀有度 / 职业 / 分支 | 持有干员的稀有度 · 职业筛选；头像垫色 |
-| `gamedata_const.termDescriptionDict` · `richTextStyles` | 描述里 `<$cc.xxx>` 术语的名字与解释；`<@cc.vup>` 这几种富文本标签 | 描述的 HTML（生成快照时就转好） |
-
-生产环境 Widget 自己取这份数据（同干员一览那样由后端 / 页面给，或 Widget 运行时拉 gamedata 的 JSON），页面正文只剩那条提示。两边的 929 个「干员 × 技能」条目核对过：游戏数据里有后勤技能的 432 位干员 = 现网「持有干员」出现的 432 位，每位的解锁条件也一致。
-
-## 对着游戏
-
-游戏自己没有「后勤技能一览」这张表，技能出现在两处：干员详情的「基建技能」页签（`BuildingBuffDescView`：技能名条 `_bkgTitle` 取 `buffColor`、字取 `textColor`，图标在名条左边，解锁条件写在下面，下一级技能有「下一级」按钮）与基建进驻面板的干员列表（`BuildingStationSelect*`，每位干员名下一排技能图标，图标外一圈设施色光环 `buff_image_config`）。这页从这两处取的东西：
-
-| 游戏 | 出处 | 页面上 |
-|---|---|---|
-| 技能的次序 | 进驻面板的 `CharSortType.BUFF_SORTID`：`sortId` 升序，设施各占一段（控制中枢 1000–、发电站 2000–、制造站 3000–……） | 排序项「游戏顺序」= 设施次序 + `sortId`；按这个排时结果按设施分组 |
-| 效率 | `CharSortType.EFFICIENCY`：`buffs[].efficiency`（只有带效率排序的设施 `buffSortData.hasEfficiencySort` 才有值） | 排序项「效率」；行里标「效率 N」 |
-| 作用对象 | `buffSortData.efficiencyTargetDict`：制造站按产物（`F_GOLD` / `F_EXP` / `F_DIAMOND`）、加工站按材料类别、训练室按职业分组，`StationCharViewModel.BuffStruct._CheckBuffMatchesTarget` 看 `buffs[].targets` 含不含 | 「作用对象」行：选了这三个设施才出，一个设施一段 |
-| 技能类别 | 进驻面板的筛选 `CharFilterType.ROOM_BUFF_OUTPUT / FUNC / RECOVER` = `buffCategory` 产出 / 功能 / 恢复 | 没用：类别几乎跟设施走（发电 / 制造 / 贸易 = 产出、宿舍 = 恢复、其余 = 功能，763 条里只有 2 条例外），行里标出来只会让人问「功能」是什么意思 |
-| 技能名条的底色 | `buffColor` / `textColor`（每个设施一种：控制中枢 `#005752`、制造站 `#ffd800`、训练室 `#7d0022`……） | 方砖 `.rs-tile` 的底色 + 白色技能图标；亮色主题的设施色 |
-| 设施色（暗底） | `arts/building/buffs/buff_image_config`：进驻面板技能图标光环的颜色，按 `RoomType`（控制中枢 `#00E4D7`、制造站 `#FFCC00`、训练室 `#D20039`……） | 暗色主题的设施色：芯片上的线稿、分组标题的色条 |
-| 设施线稿 | `arts/building/buffs/buff_icon_hub`：10 个设施各一枚白色线稿（钻石 / 灯泡 / 立方 / 文件 / 笑脸 / 三角 / 人像 / 哑铃 / 回收 / 文书） | `.rs-glyph` 当 mask、填 currentColor（同干员一览的职业线稿） |
-| 技能链 | `BuildingBuffUtil.FindUnlockedBuffFromSlot`：一槽里按 `cond` 取当前解锁的那条，`BuildingBuffDescStruct.nextLevelBuff` 指下一级 | 行里的「精英二替换为 ×××」/「由 ××× 升级而来」；干员视图里一槽一条链 |
-
-现网的「精英 0 / 1 / 2」小图标（叠在头像左下）照旧，只是不再是模板里的 inline style。
-
-## 筛选
-
-五行，每行 = 标签列 + [筛选芯片](/components/chip)，行内「或」、行间「且」（写法同[干员一览的筛选行](/patterns/operators#筛选)）：
-
-- **设施**：10 枚，带设施线稿（线稿取设施色，选中后跟文字）。
-- **作用对象**：选了制造站 / 加工站 / 训练室才出（同干员一览「分支」行只在选了职业时出），一个设施一段、段首是设施名。**只约束自己那个设施的技能**：选着制造站 + 加工站、点「贵金属」，加工站的技能不受影响。
-- **解锁阶段**：精英零 / 精英零 30 级 / 精英一 / 精英二，带精英图标。
-- **干员稀有度 / 干员职业**：同干员一览的写法（星 + 数字、职业线稿）。
-- 后三行看的是「持有干员」：**技能只要有一位持有者符合就留下，不符合的持有者压淡**（`.is-dim`，悬停恢复）、符合的排到前面——留着是为了看得出这条技能还有谁。
-- 点了也不会多出技能的芯片压淡（`.is-empty`，仍可点）；已选条件在结果栏再列一遍（可逐个 ✕、可「清除全部」）；手机上五行收成一枚「筛选」钮。
-
-搜索同时搜技能名、描述（含术语）、持有干员的名字，命中的字在结果里高亮（`<mark>`，只换文本节点，不碰标签）。
-
-## 排序 · 显示方式
-
-结果栏的条数只写当前视图的那一种：技能视图「共 763 条技能」/「n / 763 条技能」，干员视图数干员。
-
-- **排序项 × 升降**：游戏顺序 / 效率 / 持有人数 / 技能名。按游戏顺序排时结果按设施分组，组头 = 设施线稿 + 名字 + 英文代号 + 本组条数（`n / 设施总数`）、左缘设施色条、滚动时贴在页眉下面；别的排序不分组，每行自己带一枚设施名。
-- **技能**（默认）：一行一条——方砖（技能名条底色 + 白色技能图标）‖ 名字 · 解锁条件 · 效率 · 替换关系 · 描述 ‖ 持有干员。持有干员是设计系统的[干员卡](/arknights/op-card) `.ak-op-card--sm`（同首页「亮点干员」：纯头像、不出名字栏；角标同现网 微件:干员头像——职业左上、星级右下），宽 64；悬停 / 聚焦出「名字 · 稀有度 职业 · 解锁条件」（纯 CSS [提示](/components/tooltip)）。**精英图标不叠在卡上**（64px 的卡叠三枚角标会把脸盖掉一半）：解锁条件在行里写一次——持有者条件都一样的（763 条里 729 条）写在技能名旁边，不一样的（线索搜集·β 这类 34 条）把持有干员按条件分成几段、段首写条件。超过 10 位先收起、点「+N」展开（线索搜集·α 有 10 位，独处 9 位）。结果区窄于 860 时持有干员移到描述下面一整行、卡收到 56、方砖缩小到 36。
-- **干员**（现网没有）：一张卡一位干员——同一张干员卡头像（职业 / 星级在角上，卡头只剩名字）+「技能 1」「技能 2」两槽，每槽按精英阶段依次替换的技能链一行一条（小方砖 + 名字 + 解锁条件 + 设施，描述在下）；只有一槽的干员（104 位）不出空的「技能 2」。要看「某位干员有哪些后勤技能」现网得去干员页；这里顺便把干员页「后勤技能」那张表的信息按游戏进驻面板干员卡的摆法放了一遍。干员视图里排序只剩游戏顺序（稀有度高的在前，同稀有度按 charId）/ 名称，被筛掉的技能在卡里压淡。
-- 描述里的富文本照游戏的 `richTextStyles`：`<@cc.vup>` 加成 / `<@cc.vdown>` 减益 / `<@cc.kw>` 关键词 / `<@cc.rem>` 提醒 → [富文本](/arknights/rich-text) `.ak-rt-vup / vdown / kw / rem`；`<$cc.xxx>` 术语 → `.ak-rt-term` + `data-ak-tip`（`termDescriptionDict` 的「名字：解释」，宽提示 `.ak-tip--wide`）。现网是 <code v-pre>{{color}}</code> 硬编码的颜色 + <code v-pre>{{术语}}</code> 的 mc-tooltips。
-
-## 地址栏
-
-现网没有地址栏状态。写法同干员一览 / 道具一览的 `#` 参数：
-
-- `room=1-CONTROL;MANUFACTURE` · `target=1-gold;exp` · `phase=1-e0;e2`（`e0l30` = 精英零 30 级）· `rarity=1-6;5` · `prof=1-WARRIOR`。
-- `_s` 搜索 · `_o` 排序（`order-d` / `eff-d` / `holders-d` / `name-a`，游戏正序不写）· `_d=1` 干员视图。
-
-## 和现网不一样的
-
-- **不再按设施折叠**：现网进页面是 10 张收起的表，要看什么先展开再翻；这里全部摊开、按设施分组吸顶，设施是筛选而不是章节。
-- **多了筛选、搜索、排序、干员视图、地址栏状态、空状态**。
-- **持有干员的头像**：现网叠着稀有度 / 职业 / 精英三枚小图（inline style 拼的），这里换成设计系统的干员卡，只留职业 / 星级两枚角标，精英条件写在行里、名字在提示里；职业 / 稀有度还多了筛选。
-- **描述里的数据不改**：现网誊抄的描述与游戏文本是同一份（<code v-pre>{{color|#0098DC|+2%}}</code> = `<@cc.vup>+2%</>`），这里直接从游戏数据转 HTML，颜色走令牌、不再写死。
-- **同名技能各算各的**：「最高权限」「丰富工作经验」这类同名不同条目（精零 / 精二两版，或不同设施的同名）在现网是两行，这里也是两行，但行里写明替换关系。
-- 没动的：条目总数（763 条技能、432 位干员、929 个干员 × 技能）与现网一致。
-
-## 现网 → 这里
-
-| 现网 | 这里 | 说明 |
-|---|---|---|
-| <code v-pre>{{参阅}}</code>（Cbox2） | [`.ak-cbox--tip`](/components/cbox) | 页面正文，不归 Widget |
-| 10 个 `== 设施 ==` 章节 + 目录 | 「设施」筛选行 + 结果分组 `.rs-section`（吸顶组头） | 目录撤掉 |
-| `wikitable.logo mw-collapsible mw-collapsed` | `.rs-section` + `.rs-row-item` | 不折叠 |
-| 图标格（`#999999` 灰底 + 技能图标） | `.rs-tile`：游戏技能名条的底色 + 白色图标 | 现网暗色下要靠 <code v-pre>{{#widget:style}}</code> 改灰底 |
-| 描述里 <code v-pre>{{color}}</code> / <code v-pre>{{术语}}</code> | [`.ak-rt-*`](/arknights/rich-text) + `.ak-rt-term[data-ak-tip]` | 颜色走令牌 |
-| 持有干员：头像 + 稀有度 / 职业 / 精英三枚小图 | [`.ak-op-card--sm`](/arknights/op-card)（`__prof` / `__rarity` 角标）+ 行里的 `.ak-elite` 解锁条件 + 提示 | 多了职业 / 稀有度筛选 |
+| <code v-pre>{{参阅}}</code>（Cbox2） | [`.ak-cbox--tip`](/components/cbox) | 页面正文，不归小工具管 |
+| 10 个 `== 设施 ==` 章节 + 目录 | 「设施」筛选行 + 吸顶结果分组 `.rs-section` | 撤掉右侧目录 |
+| `wikitable.logo mw-collapsible mw-collapsed` | `.rs-section` + `.rs-row-item` | 全部展开，不再逐个手动展开表格 |
+| 灰底图标格（`#999999`） | `.rs-tile`（游戏技能名条底色 + 白色图标） | 不再依赖 <code v-pre>{{#widget:style}}</code> 适配暗色 |
+| 描述中的 <code v-pre>{{color}}</code> / <code v-pre>{{术语}}</code> | [`.ak-rt-*`](/arknights/rich-text) + `.ak-rt-term[data-ak-tip]` | 颜色全部改用设计变量 |
+| 头像叠稀有度 / 职业 / 精英三枚内联小图 | [`.ak-op-card--sm`](/arknights/op-card)（`__prof` / `__rarity`）+ 行内 `.ak-elite` + 提示 | 新增职业与稀有度筛选 |
 | （无） | `.rs-filter` 五行 [`.ak-chip`](/components/chip) | |
-| （无） | [`.ak-search`](/components/search) · `.ak-select` + 方向钮 · [`.ak-btn-group`](/components/button/) | 搜索 / 排序 / 显示方式 |
+| （无） | [`.ak-search`](/components/search) · `.ak-select` + 方向钮 · [`.ak-btn-group`](/components/button/) | 搜索 / 排序 / 视图切换 |
 | （无） | 已选条件 [`.ak-tag`](/components/tag) + 复制链接（[Toast](/components/toast)）+ [`.ak-pagination`](/components/pagination) | |
 | （无） | `.rs-op` 干员卡 | 干员视图 |
-| （无） | [`.ak-empty`](/components/empty) | 没有结果 |
+| （无） | [`.ak-empty`](/components/empty) | 无结果空状态 |
 
-## 没有照搬的
+## 实现细节与已知边界
 
-- **`.rs-*` 没进设计系统**：筛选行 / 工具条 / 结果栏 / 分页条和干员一览 `.ol-*`、道具一览 `.il-*` 是同一套，提成组件另开一轮做（[道具一览 · 没有照搬的](/patterns/items#没有照搬的)）。方砖 `.rs-tile`（技能名条底色 + 白色图标）值得进 `arknights/`，等干员页「后勤技能」那张表也换过来再一起提。
-- **游戏的技能名条**（整条底色、字用 `textColor`）没照搬成整行底色：一行里还有描述和头像，整行铺设施色太吵，只留一块方砖。
-- **进驻面板的光环图标**（圆形光环 + 图标）没照搬：那是 40px 的小图标摆法，这里方砖 48px 够放白色线稿，光环色改用在设施线稿与色条上。
-- **没有做无 JS 的兜底**（现网有：全是静态表）：`<noscript>` 只给一句提示。生产环境若要保留无 JS 可读，Widget 可以像现网那样先输出静态表再接管。
+- **未直接照搬的游戏视觉**：没有把游戏技能名条的设施底色铺满整行（铺满会干扰描述与头像阅读），而是收束为行首方砖；也没有照搬进驻面板 40px 圆形光环图标，改将光环的亮色用于暗色主题下的设施线稿与分组色条。
+- **组件抽离规划**：筛选行、工具条、结果栏与分页条（`.rs-*`）计划与干员一览 `.ol-*`、道具一览 `.il-*`、敌人一览 `.el-*` 统一抽离为通用筛选列表组件；方砖 `.rs-tile` 可在干员页「后勤技能」表格改造时一并收入 `arknights/` 组件库。
+- **无 JS 降级**：预览页在 `<noscript>` 中给出提示。若生产环境需保留现网的无 JS 静态可读性，可在模板层先输出静态表格再由小工具接管。
+
+::: details 数据源与游戏逻辑对应
+### 读取的五张游戏数据表
+
+现网采用「游戏数据 → 编辑誊录进 Cargo → 页面查表」的链路，新版直接从 torappu 解包的 gamedata 构建：
+
+| 数据表 | 读取字段 | 页面用途 |
+|---|---|---|
+| `building_data.buffs` | `buffName` / `description` / `roomType` / `sortId` / `buffCategory` / `efficiency` / `targets` / `skillIcon` / `buffColor` · `textColor` | 技能行内容、设施分组、排序、作用对象筛选、方砖底色 |
+| `building_data.chars` | `buffChar[i].buffData` 与解锁条件 `cond`（精英阶段 + 等级） | 持有干员、解锁阶段筛选、升级替换链、干员视图 |
+| `building_data.rooms` · `buffSortData` | 设施名、各设施效率排序分组（`hasEfficiencySort` / `efficiencyTargetDict`） | 设施芯片、作用对象芯片 |
+| `character_table` | 干员名 / 稀有度 / 职业 / 分支 | 持有干员筛选、头像稀有度底色 |
+| `gamedata_const.termDescriptionDict` · `richTextStyles` | `<$cc.xxx>` 术语释义、`<@cc.vup>` 等富文本标签 | 构建快照时预处理为富文本 HTML |
+
+### 游戏 UI 与排序规则对应
+
+- **技能名条与升级链**：参考干员详情页 `BuildingBuffDescView`（`_bkgTitle`、`buffColor` / `textColor`、`BuildingBuffUtil.FindUnlockedBuffFromSlot`、`BuildingBuffDescStruct.nextLevelBuff`）。
+- **设施线稿与暗色高亮色**：10 张设施白色线稿取自 `arts/building/buffs/buff_icon_hub`，暗色主题下的设施高亮色取自 `arts/building/buffs/buff_image_config`（进驻面板光环色）。
+- **排序与作用对象匹配**：对应基建进驻面板的 `CharSortType.BUFF_SORTID`（设施分段升序）、`CharSortType.EFFICIENCY` 以及 `StationCharViewModel.BuffStruct._CheckBuffMatchesTarget`。
+- **未采用技能类别筛选**：进驻面板中的 `buffCategory`（产出 / 功能 / 恢复）在 763 条技能里几乎完全跟随设施划分（仅 2 条例外），单独展示反而容易让读者困惑。
+:::

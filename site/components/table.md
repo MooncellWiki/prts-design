@@ -3,32 +3,38 @@ title: 数据表 Table
 component: table
 ---
 
-模板 / 小部件输出的数据表：1px 外框、表头 surface-2 底 + 小号大写 + 2px 粗底线、悬停行、数字列右对齐等宽。**编辑在正文里写的表格用 `.wikitable`**（皮肤另有一套，支持竖排行头），不用它。
+数据表用于模板与小工具渲染结构化数据：采用 1px 外框、表面 2 底色的表头（小号大写文字配 2px 粗底线）、行悬停高亮，以及右对齐等宽的数字列。
 
-## 基本
+::: tip 与 Wiki 正文表格的分工
+编辑在百科正文中编写的表格请继续使用 `.wikitable`（皮肤为其单独定制了样式，并支持竖排行头等 Wiki 用法）；数据表 `.ak-table` 与 `AkDataTable` 专用于模板和小工具输出的数据表格。
+:::
 
-Vue 版是 Naive UI `n-data-table` 的精简版 `AkDataTable`：`columns` 定义列（`key` 取 `row[key]`，`title` 表头，`num` 数字列），`data` 是行，`row-key` 给行标识。`striped` 斑马纹；`row-class-name` 给行加类名，`is-selected` 是淡主色底（当前阶段 / 选中行）。
+## 基本用法
+
+在 Vue 中使用 `AkDataTable`：`columns` 用于定义列（`key` 对应取数键名 `row[key]`，`title` 为表头文案，`num` 标记数字列），`data` 传入行数组，`row-key` 指定每行的唯一标识。
+
+开启 `striped` 可显示斑马纹；通过 `row-class-name` 可按条件为行添加自定义类名，例如返回 `is-selected` 可用淡主色底高亮当前阶段或选中行。
 
 @demo Table/Basic
 
-## 排序 · 自定义单元格
+## 排序与自定义单元格
 
-列写 `sorter: true`（按 `row[key]` 比较：数字比大小、文字按中文排序）或者给比较函数，表头就能点：升序 → 降序 → 原顺序。排序状态是 `v-model`（`{ key, order }`，`order` 取 `aria-sort` 的值 `ascending` / `descending`），当前排序列标 `aria-sort`，箭头由 CSS 画。
+在列定义中配置 `sorter: true`（默认按 `row[key]` 排序：数字按大小比较，文字按中文排序）或传入自定义比较函数，表头就会变为可点击状态，依次在「升序 → 降序 → 原顺序」间切换。排序状态通过 `v-model` 绑定（结构为 `{ key, order }`，其中 `order` 取 `aria-sort` 的标准值 `ascending` 或 `descending`），当前排序列自动标注 `aria-sort` 并由 CSS 绘制排序箭头。
 
-单元格要自定义时：SFC 里用 `#cell-<列 key>="{ row, index, value }"` 插槽；也可以给列写 `render(row, index)`（同 Naive）返回 vnode。插槽优先。
+如需自定义单元格展示方式，可以在 Vue 单文件组件中使用 `#cell-<列 key>="{ row, index, value }"` 具名插槽，或在列定义中编写 `render(row, index)` 返回 VNode。两者同时存在时，插槽优先。
 
 @demo Table/Sort
 
-## 紧凑 · 空数据
+## 紧凑模式与空数据
 
-`compact` 收紧格内边距（4 / 8）。没有数据时整行显示 `#empty` 插槽（默认「暂无数据」）。
+设置 `compact` 会收紧单元格内边距（上下 4px、左右 8px）。当 `data` 为空时，表格会跨整行展示 `#empty` 插槽的内容（默认为「暂无数据」）。
 
 @demo Table/Compact
 
 ## 可访问性
 
-- 可排序列的表头里是一枚 `<button>`（[WAI-ARIA Sortable Table](https://www.w3.org/WAI/ARIA/apg/patterns/table/examples/sortable-table/)）：Tab 可达、Enter / 空格切换；长相就是表头文字本身。`aria-sort` 只标在当前排序的列上。
-- 页面上没有标题说明这张表时，用 `label` 给表格一个可访问名。
+- 可排序列的表头内部渲染为 `<button>`（遵循 [WAI-ARIA Sortable Table](https://www.w3.org/WAI/ARIA/apg/patterns/table/examples/sortable-table/) 规范）：外观与普通表头文字一致，支持 `Tab` 键聚焦以及 `Enter` / 空格键切换排序。`aria-sort` 仅标注在当前正在排序的列上。
+- 当页面中没有相邻标题说明表格内容时，请通过 `label` 为表格补充无障碍名称。
 
 ## Vue API
 
@@ -38,16 +44,16 @@ Vue 版是 Naive UI `n-data-table` 的精简版 `AkDataTable`：`columns` 定义
 
 | 字段 | 类型 | 说明 |
 |---|---|---|
-| `key` | `string` | 列标识，也是取值字段（`row[key]`）；`#cell-<key>` 插槽按它找 |
+| `key` | `string` | 列标识，同时作为默认取值字段（`row[key]`）；`#cell-<key>` 插槽也按它匹配 |
 | `title` | `string` | 表头文字 |
-| `num` | `boolean` | 数字列：右对齐 + 等宽数字（`.num`） |
-| `sorter` | `boolean \| (a, b) => number` | 可排序：`true` 按 `row[key]` 比较，或给升序时的比较函数 |
-| `render` | `(row, index) => VNodeChild` | 自定义单元格（同 Naive） |
-| `className` | `string` | 这一列 `th` / `td` 的额外类名 |
+| `num` | `boolean` | 标记为数字列：右对齐并启用等宽数字（`.num`） |
+| `sorter` | `boolean \| (a, b) => number` | 启用排序：`true` 按 `row[key]` 自动比较，或传入升序比较函数 |
+| `render` | `(row, index) => VNodeChild` | 自定义单元格渲染函数 |
+| `className` | `string` | 附加到该列 `th` 与 `td` 上的额外类名 |
 
 ## CSS 实现
 
-不需要排序时直接写 `<table class="ak-table">` 就行（Vue SFC 里也可以，不必用 `AkDataTable`）：`.ak-table--striped` 斑马纹、`.ak-table--compact` 紧凑、`th` / `td` 加 `.num` 是数字列、行加 `.is-selected` 高亮。`th[aria-sort="ascending|descending"]` 画 ↑ / ↓——模板输出静态排好序的表时照样可以标。
+如果不需要前端交互排序，直接编写原生 `<table class="ak-table">` 即可（在 Vue 组件中同样适用，无需套用 `AkDataTable`）。常用类名包括用于斑马纹的 `.ak-table--striped`、收紧内边距的 `.ak-table--compact`、标记数字列的单元格类名 `.num`，以及高亮整行的 `.is-selected`。给表头设置 `aria-sort="ascending"` 或 `aria-sort="descending"` 会自动绘制 ↑ / ↓ 箭头，模板输出静态排好序的表格时也能直接生效。
 
 ```html demo
 <table class="ak-table ak-table--striped">

@@ -3,18 +3,23 @@ title: 面包屑 Breadcrumb
 component: breadcrumb
 ---
 
-当前页在层级里的位置：`首页 › 干员一览 › 陈`。上级是链接（悬停变主色），最后一项是当前页——正文色、加粗、`aria-current="page"`。分隔符是 CSS 画的斜角（`li + li::before`），不是字符，也不能换。
+用于展示当前页面在站点层级中的位置，例如 `首页 › 干员一览 › 陈`。上级节点渲染为可点击链接（悬停时切换为主色），最后一项作为当前页，采用加粗正文色并带有 `aria-current="page"`。
 
-## 基本
+层级间的斜角分隔符由 CSS 伪元素（`li + li::before`）绘制，不是真实文本字符，也不支持自定义替换。
 
-写法同 Naive UI 的 `n-breadcrumb`：`AkBreadcrumb` 里放若干 `AkBreadcrumbItem`，有 `href` 的渲染成链接。没有哪一项写 `current` 时，**最后一项自动当作当前页**；当前页也要是链接时给它写 `href`，`aria-current` 会落在链接上。要用路由链接时把 `RouterLink` 整个写进默认插槽、不写 `href`。
+## 基本用法
+
+在 `AkBreadcrumb` 中按层级依次放入 `AkBreadcrumbItem`。传入 `href` 的节点会渲染为链接；如果没有任何节点显式指定 `current`，组件会**自动将最后一项视为当前页**。
+
+- 如果希望当前页本身也可以点击，同时为其提供 `href`，`aria-current="page"` 会自动添加到链接元素上。
+- 如果需要使用路由组件（如 `RouterLink`），直接将路由组件写入默认插槽并省略 `href` 即可。
 
 @demo Breadcrumb/Basic
 
-## 可访问性
+## 无障碍
 
-- 输出 `<nav aria-label="面包屑">` 地标 + 有序列表 `<ol>`（同 [WAI-ARIA Breadcrumb](https://www.w3.org/WAI/ARIA/apg/patterns/breadcrumb/)）；一页有两条面包屑时用 `label` 区分。
-- 斜角分隔符是伪元素，读屏不念。
+- 组件遵循 [WAI-ARIA Breadcrumb](https://www.w3.org/WAI/ARIA/apg/patterns/breadcrumb/) 规范，输出 `<nav aria-label="面包屑">` 导航地标和 `<ol>` 有序列表。如果同一页面中存在多条面包屑，请通过 `label` 属性加以区分。
+- 斜角分隔符采用 CSS 伪元素实现，屏幕阅读器会自动跳过，不会误读分隔符号。
 
 ## Vue API
 
@@ -28,7 +33,9 @@ component: breadcrumb
 
 ## CSS 实现
 
-模板直接输出列表即可。放在正文（`.mw-parser-output`）里时外层要标 `ak-not-prose`，否则正文的列表缩进会进来（Vue 版已标在 `<nav>` 上）。
+在模板或纯 HTML 中，直接输出语义化的 `<nav>` 与 `<ol class="ak-breadcrumb">` 列表即可。
+
+如果将面包屑放在 Wiki 正文（`.mw-parser-output`）内部，请务必在外层容器添加 `ak-not-prose`，防止正文的列表缩进和项目符号渗入组件（见[正文与组件隔离](/foundations/principles#正文与组件隔离-prose-not-prose)；Vue 版本已自动在 `<nav>` 上附带该类）。
 
 ```html demo
 <nav class="ak-not-prose" aria-label="面包屑">

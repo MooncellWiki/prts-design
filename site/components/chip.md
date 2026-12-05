@@ -3,28 +3,27 @@ title: 筛选芯片 Chip
 component: chip
 ---
 
-可交互的开关按钮：干员一览的筛选栏、干员页语音记录的语种切换。与[标签](/components/tag)的分工：标签是只读的分类 / 状态标记，芯片是能点的筛选条件。
+可点击切换的开关型筛选按钮，常用于干员一览的条件筛选栏或干员页语音记录的语种切换。与[标签](/components/tag)的分工明确：标签是只读的分类或状态展示，筛选芯片则是可供交互的筛选条件。
 
-写法同 Naive UI 的 `n-tag checkable`：`v-model` 是否选中（Naive 的 `checked`），点击切换。渲染成 `<button type="button" aria-pressed>`，选中时主色实底 + 左上角三角角标（与标签页、卡片的选中角标同一枚），不占行内宽度。
+组件渲染为 `<button type="button" aria-pressed>`，通过 `v-model` 绑定选中状态，点击即可切换。选中时切换为主色实底并在左上角显示三角角标（与标签页、卡片选中态保持一致），切换前后不会改变按钮的行内宽度。
 
-## 筛选（多选）
+## 多选筛选
 
-每枚芯片各自一个布尔值。一组芯片放进带 `role="group"` 与 `aria-label` 的容器（「职业」「稀有度」），读屏念「职业 分组 · 近卫 切换按钮 已按下」。
+每枚芯片独立维护一个布尔状态。建议将同一维度的筛选芯片放入带有 `role="group"` 与 `aria-label`（如「职业」「稀有度」）的容器中，让屏幕阅读器能够准确播报分组上下文与切换状态。
 
 @demo Chip/Filter
 
-## 单选（语音语种）
+## 单选切换
 
-一组里只能选一个时：各自 `:model-value="lang === key"` + `@update:model-value="lang = key"`，再点已选中的那枚不会取消。干员页语音记录的语种切换就是这样。
+如果一组芯片中同一时间只能选中一项（例如干员页语音记录的语种切换），可以统一绑定 `:model-value="lang === key"` 与 `@update:model-value="lang = key"`，这样再次点击当前选中项时不会取消选中。
 
 @demo Chip/Single
 
-## 可访问性
+## 无障碍
 
-- 芯片是原生 `<button type="button">`：`Tab` 聚焦，`Enter` / `Space` 切换。
-- 状态用 `aria-pressed`（[WAI-ARIA Button](https://www.w3.org/WAI/ARIA/apg/patterns/button/) 的切换按钮），不用 `aria-selected` / `aria-checked`。
-- 选中不只靠颜色：实底反转、角标、字重 600 三处同时变。
-- `AkChip` 带 `data-no-toggle`：皮肤脚本会在 document 上替模板输出的纯 CSS 芯片翻 `is-active` / `aria-pressed`，状态归 Vue 管的芯片要退出这层委托，否则两边各翻一次。
+- 底层使用原生 `<button type="button">`，支持按 `Tab` 聚焦、按 `Enter` 或 `Space` 切换状态。
+- 遵循 [WAI-ARIA Button](https://www.w3.org/WAI/ARIA/apg/patterns/button/) 的切换按钮规范，使用 `aria-pressed` 表达开关状态，不使用 `aria-selected` 或 `aria-checked`。
+- 选中状态不单靠颜色区分，会同步变化实底反色、左上角标与 600 字重三处视觉信号。
 
 ## Vue API
 
@@ -32,6 +31,15 @@ component: chip
 
 ## CSS 实现
 
-模板里写 `<button type="button" class="ak-chip" aria-pressed="false">近卫</button>`；`aria-pressed="true"` 与 `.is-active` 两种写法都认。切换由皮肤脚本（document 级委托）负责，不想被它接管的容器标 `data-no-toggle`。
+在模板或纯 HTML 中，直接输出带 `.ak-chip` 的原生按钮即可，样式同时识别 `aria-pressed="true"` 与 `.is-active` 两种激活写法：
+
+```html
+<div role="group" aria-label="职业">
+  <button type="button" class="ak-chip" aria-pressed="true">近卫</button>
+  <button type="button" class="ak-chip" aria-pressed="false">狙击</button>
+</div>
+```
+
+在 prts.wiki 站点中，皮肤的全局事件委托会自动为模板输出的纯 CSS 芯片切换 `.is-active` 与 `aria-pressed`。如果你使用自定义脚本或框架自行管理选中状态，请在芯片或其外层容器上添加 `data-no-toggle` 以关闭皮肤委托，避免两边重复切换（`AkChip` 已自动附带该属性）。
 
 <CssClasses :files="['components/chip.css']" />

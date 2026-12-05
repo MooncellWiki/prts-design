@@ -4,46 +4,53 @@ import CssSelectors from "../.vitepress/theme/components/CssSelectors.vue";
 
 # 表单控件
 
-`base/forms.css`：wiki 里的表单来自三处，皮肤对它们的态度不同——
+`base/forms.css` 为百科中的各类表单提供统一的视觉与交互基础。无论是在小工具与模板里直接编写的原生 HTML 表单元素，还是编辑页和特殊页面的 MediaWiki 核心界面控件，都会自动适配明暗双主题。
 
-| 来源 | 例子 | 谁负责 |
+站内表单元素按来源分为三类，各自的分工如下：
+
+| 来源 | 常见场景 | 样式负责方 |
 |---|---|---|
-| **裸控件**：Widget / Gadget / 模板直接吐出、身上没有任何 class 的 `<input>` `<select>` `<textarea>` `<button>` | 干员页「属性计算器」（`Widget:PropertyCalc`：wikitable 里四个 `<input type="number">`）、公招 / 材料计算器、筛选栏、edittools 字符按钮 | **皮肤兜底**（本页） |
-| **设计系统组件** `.ak-input` `.ak-select` `.ak-check` `.ak-switch` … | 模板 / TemplateStyles 里显式使用 | [输入框](/components/input) · [下拉选择](/components/select) · [复选框](/components/checkbox) · [单选](/components/radio) · [开关](/components/switch) · [表单字段](/components/field) …：与裸控件同一套尺寸 / 颜色 / 状态，多了尺寸变体、开关、校验文案 |
-| **核心 UI**：Codex `.cdx-*` / OOUI `.oo-ui-*` / `.mw-ui-*` | 编辑页、参数设置、特殊页面、Echo | 颜色经令牌桥接自动跟随，**尺寸不改**（它们成组出现、内部自洽） |
+| **原生表单元素**：未添加类名的 `<input>`、`<select>`、`<textarea>`、`<button>` | 干员页属性计算器（`Widget:PropertyCalc`）、公招与材料计算器、筛选栏、编辑工具字符按钮 | **皮肤自动美化**（本页介绍） |
+| **设计系统表单组件**：`.ak-input`、`.ak-select`、`.ak-check`、`.ak-switch` 等 | 模板或 TemplateStyles 中显式调用 | 对应组件样式，与原生元素保持一致的尺寸与配色，并额外提供尺寸变体、开关与校验提示（见[输入框](/components/input)、[下拉选择](/components/select)、[复选框](/components/checkbox)、[单选框](/components/radio)、[开关](/components/switch)、[表单字段](/components/field)） |
+| **MediaWiki 核心界面**：Codex `.cdx-*`、OOUI `.oo-ui-*`、`.mw-ui-*` | 编辑页、参数设置、特殊页面、Echo 通知 | 颜色通过[MediaWiki / Codex 颜色桥接](/foundations/color#mediawiki-codex-颜色桥接)跟随主题；尺寸不做改动，以维持核心组件内部布局自洽 |
 
-裸控件的正确写法就是**什么都别写**：`<input type="number">` 落进 wikitable 就该是对的。皮肤的规则全部包在 `:where()` 里（特指度 0），`.ak-input`、Codex / OOUI、模板自己的 class 都稳稳压在它上面，不必和 `input[type=…]` 较劲。
+对于原生表单元素，最省心的用法就是**直接写标准 HTML，不加多余样式**。皮肤中针对原生控件的规则全部包裹在 `:where()` 中（选择器权重为 0），因此 `.ak-input`、Codex、OOUI 或模板自定义类都可以轻松覆盖默认样式，不会发生权重冲突。
 
-## 裸控件
+## 原生表单元素
 
-- **高度三档 30 / 36 / 44**，与 `.ak-btn` / `.ak-input` 同一刻度（`--sm` / 默认 / `--lg`）。裸控件默认 **36**：裸 `<input>`、`.ak-input`、`.ak-btn`、裸 `<button>` 都是 36，一行里混排齐平；落进表格单元格自动收到 30（见[落进表格](#落进表格)）。
-- **高度是确定的**：`box-sizing: border-box` + 上下 0 内边距 + `min-height` 定高，单行文字由浏览器在盒内垂直居中，所以正文（行高 1.7）和表格（1.5）里一样高。**不靠 padding 撑高度**——以前 content-box 下「`min-height` 34 + 上下 6px + 边框」= 48px，就是属性计算器那种比表头还高一截的输入框。
-- **直角**：输入类 2px（`--ak-radius-sm`，系统里唯一允许的小圆角），按钮 0；边框 1px `--ak-border-strong`；无阴影、无内阴影、无辉光。
-- **内边距与字**：`0 10px`（表格里 `0 8px`）；`textarea` 为 `8px 10px`、最小高 72px、只允许竖向拖拽。字 14px（`--ak-fs-sm`）正文字体、常规字重（在 `th` 里也不加粗）、行高 1.5；数字输入 `tabular-nums`，改值时不跳。iPhone 上文本类控件在 ≤639 提到 16px——iOS Safari 对更小的输入框聚焦时会把整页放大且不缩回。
-- **宽度不接管**：保留浏览器按 `size` 算的宽度（约 20 字符），只加 `max-width: 100%` 保证不撑破容器——一格里常常是「输入框 + 按钮」，强制满宽会把按钮挤到下一行。要满宽写 `width: 100%`（已是 border-box，不必再 `calc(100% - .8em)`）；要窄写 `size="4"` 或 `style="width:5em"`。
-- **用排除法选中文本类**：不写 `type` 的 `<input>`、日期 / 时间 / 电话等、未知 type 都按文本框处理，不留浏览器 2px inset 的默认外观。
+### 尺寸、边框与排版
 
-颜色全部取语义令牌，两套主题各自成立，不写死色值：
+- **三档高度刻度**：表单控件与 `.ak-btn`、`.ak-input` 共用 **30px / 36px / 44px**（`--sm` / 默认 / `--lg`）刻度。原生元素默认高 **36px**，与组件按钮混排时天然齐平；放在表格单元格内时会自动收窄为 **30px**，详见[表格内的表单元素](#表格内的表单元素)。
+- **确定的高度计算**：统一采用 `box-sizing: border-box`、`min-height` 定高且上下内边距为 0，单行文字由浏览器在盒内垂直居中，确保行高 1.7 的正文与行高 1.5 的表格中，输入框高度完全一致。
+- **圆角与边框**：文本输入类元素采用 2px 微圆角（`--ak-radius-sm`，设计系统中极少数允许的圆角），按钮保持严格直角；边框统一为 1px `--ak-border-strong`，不添加投影或辉光。
+- **内边距与字号**：单行输入左右内边距为 `0 10px`（表格内为 `0 8px`）；`textarea` 内边距为 `8px 10px`、最小高度 72px，仅允许垂直拖拽缩放。字号统一为 14px，对应 `--ak-fs-sm`，采用正文字体、常规字重与 1.5 行高，即使放在 `th` 表头内也不会加粗；数字输入启用 `tabular-nums`，数值变动时不左右晃动。
+- **移动端防页面缩放**：在窄屏设备（`≤ 639px`）上，文本类输入框字号自动提升至 16px，避免 iOS Safari 聚焦输入框时强制放大整个页面且不自动缩回。
+- **保留自然宽度**：默认不强制铺满容器，保留浏览器按 `size` 属性计算的自然宽度（约 20 字符），仅通过 `max-width: 100%` 防止溢出，方便在同一行并排放置输入框与按钮。需要占满整宽时直接写 `width: 100%`（无需再做 `calc()` 扣减）；需要定窄宽时可写 `size="4"` 或 `style="width: 5em"`。
+- **覆盖所有文本输入类型**：样式使用排除法匹配文本框，未指定 `type` 的 `<input>` 以及日期、时间、电话或未知类型都会套用统一的文本框外观，消除浏览器默认的立体内凹边框。
 
-| 状态 | 表现 |
+### 交互与状态
+
+所有状态配色均取自语义 CSS 变量，自动适配深浅两套主题：
+
+| 状态 | 视觉表现与说明 |
 |---|---|
-| 默认 | 底 `--ak-bg-surface`、字 `--ak-fg`、边 `--ak-border-strong` |
-| 占位符 | `--ak-fg-subtle`（Firefox 默认的 `opacity` 归 1）；只做提示，不承载必填等信息 |
-| 悬停 | 输入框**没有**悬停态，按钮才有 |
-| 焦点 | 边 `--ak-accent` + `--ak-shadow-accent`（3px 淡青环，同 `.ak-input`）；文本框用 `:focus`（鼠标点进去也亮），勾选 / 单选只在键盘 `:focus-visible` 时亮同一套；滑杆保留全局的 `:focus-visible` 2px 描边 |
-| 只读 `[readonly]` | 下沉底 `--ak-bg-inset`，边框不变、仍可选中复制——计算器里「只显示不编辑」的结果格用它，**不要用 disabled 表示「只是显示」** |
-| 禁用 `:disabled` | 底 `--ak-bg-surface-3`、字 `--ak-fg-disabled`（Safari 要同时写 `-webkit-text-fill-color`）、边 `--ak-border`、`cursor: not-allowed` |
-| 校验失败 | 边 `--ak-danger`，聚焦时环换成 `--ak-danger-bg`。条件是 `:user-invalid`（用户改过之后才判）或 `aria-invalid="true"`；不用 `:invalid`——那样一进页面必填空框全红。设计系统组件另有 `.is-invalid` / `.is-valid` 与 `.ak-help--error` 文案（见[表单字段](/components/field)） |
+| 默认 | `--ak-bg-surface` 背景、`--ak-fg` 文字、`--ak-border-strong` 边框 |
+| 占位符 | `--ak-fg-subtle` 文字（并将 Firefox 默认的半透明 `opacity` 重置为 1）；仅作提示，不用于承载必填等关键信息 |
+| 悬停 | 输入框没有悬停态；按钮在悬停时显示浅底色 |
+| 焦点 | `--ak-accent` 边框叠加 `--ak-shadow-accent` 3px 淡青光环（与 `.ak-input` 一致）。文本框在 `:focus` 时触发（鼠标点击也会高亮）；勾选框与单选框仅在键盘 `:focus-visible` 时触发；滑杆保留全局的 2px `:focus-visible` 描边 |
+| 只读 `[readonly]` | 下沉底色 `--ak-bg-inset`，边框不变，文字仍可选中复制。计算器中「仅展示结果、不可编辑」的格子应使用 `readonly`，**不要用 `disabled` 代替** |
+| 禁用 `:disabled` | `--ak-bg-surface-3` 背景、`--ak-fg-disabled` 文字（同步设置 `-webkit-text-fill-color` 适配 Safari）、`--ak-border` 边框，指针显示 `not-allowed` |
+| 校验失败 | 边框变为 `--ak-danger`，聚焦光环变为 `--ak-danger-bg`。仅在 `:user-invalid`（用户修改过内容后）或显式标记 `aria-invalid="true"` 时生效，避免打开页面时未填写的必填项立即全红。设计系统组件另提供 `.is-invalid` / `.is-valid` 与 `.ak-help--error`，详见[表单字段](/components/field) |
 
-各类控件：
+### 各类型控件外观
 
-| 控件 | 做法 |
+| 控件类型 | 样式做法 |
 |---|---|
-| 勾选 / 单选 | **自绘，裸控件与 `.ak-check` 同一张脸**（`appearance: none`；`.ak-check` 只管「控件 + 文字」的排布）：18px、2px `--ak-border-strong` 边；勾选框直角，选中 = 主色实底 + 对比色勾（`:indeterminate` = 一横）；**单选是圆**（圆是单选的通用语义，也是表单控件里唯一的圆；不做菱形、不做圆角方），选中 = 主色实底 + 圆点。勾 / 点按百分比画，改 `width` / `height` 整体缩放（表头里的开关 16px）。禁用 = surface-3 底 / 选中灰。`accent-color` 仍写着兜底：不认 `appearance: none` 的老 WebView 退回主色的原生控件。`vertical-align: middle`，与行内文字中线对齐 |
-| 下拉 `select` | 自绘箭头：裸 `<select>` 与 `.ak-select` 同一枚 ▾（`--ak-select-arrow`：两条 45° 渐变拼成，颜色随 `--ak-fg-muted`，与下拉按钮的 ▾ 成套），`appearance: none` + 右内边距 30px（表格里 26px）——各浏览器的原生箭头长得不一样。`select[multiple]` 不画箭头、上下 4px 内边距 |
-| 数字 `type=number` | `tabular-nums`；保留原生 ▲▼ 步进器（Chrome 悬停 / 聚焦时才现身，Firefox 常显）；要一直看得见的 − / + 用[数字输入](/components/input-number) `.ak-number` |
-| 滑杆 `type=range` | 保留原生，只上 `accent-color`；要方形滑块用[滑杆](/components/slider) `.ak-slider` |
-| 按钮 `button`、`input` 的 `button` / `submit` / `reset` | 同 `.ak-btn` 默认外观（36px、直角、1px 边、悬停浅底）；不设 `min-height`——带 class 的定尺寸按钮不会被撑高 |
+| 勾选框与单选框 | 通过 `appearance: none` 自绘，原生元素与 `.ak-check` 外观完全一致（`.ak-check` 仅负责控件与标签文字的排布）。尺寸 18px、2px `--ak-border-strong` 边框，`vertical-align: middle` 与行内文字中线对齐。勾选框为直角，选中后为主色实底加对比色对勾，`:indeterminate` 显示横杠；**单选框为圆形**（通用单选视觉信号，也是表单控件中唯一的圆形），选中为主色实底加圆点。内部图形按百分比绘制，调整宽高可整体缩放（例如表头内的 16px 开关）。同时保留 `accent-color` 作为老旧 WebView 的降级兜底。 |
+| 下拉选择 `<select>` | 使用 `appearance: none` 隐藏各浏览器样式不一的原生箭头，统一绘制自定义箭头 `--ak-select-arrow`（与 `.ak-select` 及下拉按钮成套，颜色随 `--ak-fg-muted` 变化），右侧留 30px 内边距（表格内为 26px）。多选列表 `select[multiple]` 不绘制箭头，上下保留 4px 内边距。 |
+| 数字输入 `type="number"` | 启用 `tabular-nums`，保留浏览器原生上下步进器（Chrome 在悬停或聚焦时显示，Firefox 常显）。如需常显的 `−` / `+` 按钮，请使用[数字输入](/components/input-number) `.ak-number`。 |
+| 滑杆 `type="range"` | 保留原生滑杆，应用 `accent-color` 主色；如需方形滑块外观，请使用[滑杆](/components/slider) `.ak-slider`。 |
+| 按钮 `<button>` 与 `button`/`submit`/`reset` 类型 `<input>` | 沿用 `.ak-btn` 默认外观（36px 高、直角、1px 边框、悬停浅底）。不强制设置 `min-height`，避免撑高自带定尺寸类名的按钮。 |
 
 ```html demo
 <div class="ak-flex ak-gap-3 ak-wrap ak-items-center">
@@ -68,9 +75,11 @@ import CssSelectors from "../.vitepress/theme/components/CssSelectors.vue";
 <textarea class="ak-mt-3" placeholder="备注…" style="width:100%"></textarea>
 ```
 
-## 落进表格
+## 表格内的表单元素
 
-wikitable 一行本身只有 ~35px，36 的控件会把行顶成 50：**单元格里的裸控件自动收到 30px 紧凑档**（裸 `<button>` 同样），字号跟表格——30 正好比表头行高一点，读得出「这一行是输入」又不抢戏；表格里想要 36 就显式用 `.ak-input`。文本类输入的**对齐跟随单元格**（`text-align: inherit`）——下面居中的计算器里，输入的数字和结果一样居中，`td.num` 右对齐列里的输入也右对齐；`select` 不跟。一格里「输入 + 按钮」照常并排。
+普通 `wikitable` 的单行高度约为 35px，如果直接放入 36px 的控件会把整行撑到约 50px。因此，**放在表格单元格内的原生表单元素（包括 `<button>`）会自动切换为 30px 紧凑高度**，字号随之跟随表格设置。这样既能清晰看出输入区域，又不会让表格显得臃肿；如果确实需要标准 36px 高度，显式添加 `.ak-input` 类即可。
+
+文本类输入框的文字对齐方式会自动继承所在单元格（`text-align: inherit`）：在居中对齐的计算器表格里，输入数字会和计算结果一样居中；在右对齐的 `td.num` 数值列里，输入框也会自动右对齐。`<select>` 保持默认左对齐，同一单元格内的「输入框 + 按钮」也能自然并排显示。
 
 ```html demo
 <div class="ak-flex-col ak-gap-4">
@@ -90,17 +99,18 @@ wikitable 一行本身只有 ~35px，36 的控件会把行顶成 50：**单元�
 </div>
 ```
 
-### 给 Widget / 模板作者
+### 给小工具与模板作者的建议
 
-- 直接写 `<input>`，不要写内联样式——高度 / 对齐 / 颜色 / 主题都会自己对；宽度要满就 `width:100%`。
-- 列头当标签：`<th><label for="elite">精英等级</label></th>` + `<td><input id="elite">`（`Widget:PropertyCalc` 已经这么写），点标签能聚焦、读屏器读得到；不方便放 label 的加 `aria-label`。
-- 结果格用 `readonly` 输入或直接写文本，不用 `disabled`。
-- 一行里要拼「前缀 / 输入 / 按钮」用[输入组](/components/input) `.ak-input-group`；带标签 + 帮助 + 错误文案的用[表单字段](/components/field) `.ak-field`；步进用 `.ak-number`。
-- 手机（≤639）上 wikitable 横向滚动，按 `size` 定宽的控件不会缩；写了 `width:100%` 的随列宽缩（属性计算器原来写的 `calc(100% - .8em)` 就是这么活下来的，现在直接 `100%` 更好）。Widget 里针对旧皮肤的样式补丁（`.skin-minerva #calc input { border… }` 这类）可以删掉，只留 `width:100%` 这类布局意图。
+- **减少内联样式**：直接写原生 `<input>`、`<select>` 或 `<button>` 即可，高度、对齐、边框与明暗主题都会自动匹配。如需占满单元格宽度，直接写 `width: 100%`（已是 `border-box`，不必再用 `calc()` 扣减内边距）。旧皮肤专用的样式补丁（如 `.skin-minerva #calc input { border: ... }`）可以直接清理，只保留布局相关的宽度定义。
+- **做好无障碍标签关联**：用表头作标签时推荐写为 `<th><label for="elite">精英等级</label></th>` 搭配 `<td><input id="elite">`（`Widget:PropertyCalc` 已采用此写法），点击表头就能聚焦输入框，屏幕阅读器也能准确朗读；不便放置 `<label>` 时，请补充 `aria-label`。
+- **区分只读与禁用**：仅用于展示计算结果的格子，请直接输出纯文本或使用 `readonly` 输入框，不要使用 `disabled`。
+- **复杂组合使用设计系统组件**：要在同一行拼接「前缀 / 输入框 / 按钮」时使用[输入组](/components/input) `.ak-input-group`；需要完整标签、说明与错误文案时使用[表单字段](/components/field) `.ak-field`；需要显式加减按钮时使用[数字输入](/components/input-number) `.ak-number`。
+- **移动端适配**：手机端（`≤ 639px`）下 `wikitable` 会转为横向滚动。按 `size` 定宽的控件会保持原宽，而设置 `width: 100%` 的控件会随列宽自然缩放。
 
 ## 核心按钮与编辑器
 
-`.mw-ui-button` / `.cdx-button` 拉回皮肤的按钮配色（核心的 `.cdx-button:enabled` 取 `--ak-bg-surface-2`，会和同色的面板撞成一片，历史页的「对比选择的版本」就是这么被吞掉的）；progressive = 主色实底，destructive = 危险色实底。OOUI 的窗口 / 面板 / 弹层、WikiEditor 工具栏、CodeMirror 只换色；编辑框 `#wpTextbox1` 用等宽字、满宽（只给编辑框，不给整个表单——摘要框和版权声明不该变等宽）。
+- **核心按钮配色**：`.mw-ui-button` 与 `.cdx-button` 的默认背景已统一回调至皮肤按钮配色，避免核心默认的 `--ak-bg-surface-2` 与同色面板背景融为一体（例如页面历史中的「对比选择的版本」按钮）。`progressive` 类使用主色实底，`destructive` 类使用危险色实底。
+- **OOUI 与源码编辑器**：OOUI 的窗口、面板和弹层，以及 WikiEditor 工具栏与 CodeMirror 均仅做颜色适配以支持明暗双主题。源码编辑框 `#wpTextbox1` 单独设置为等宽字体并占满宽度，不影响同表单中的编辑摘要框与版权声明。
 
 ```html demo
 <div class="ak-flex ak-gap-3 ak-wrap ak-items-center">

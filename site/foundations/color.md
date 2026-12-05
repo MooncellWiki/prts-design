@@ -1,52 +1,57 @@
 # 色彩
 
-令牌分三层：**原始色板** `--ak-{hue}-{step}`（每个颜色标明出处）→ **语义令牌** `--ak-{role}`（随主题变化，组件只用这一层）→ **Codex 桥接**（MediaWiki 核心 / 扩展 UI 自动跟随）。
+PRTS Design 的颜色变量分为三层，自下而上逐层抽象：
 
+```text
+原始色板（Primitive）  --ak-gray-800 / --ak-cyan-500 / --ak-rarity-6 …        标明出处的固定色值
+语义变量（Semantic）   --ak-bg-surface / --ak-fg-muted / --ak-accent …        随明暗主题自动切换
+Codex 桥接（Bridge）   --background-color-base / --color-progressive …        映射给 MediaWiki 核心 UI
 ```
-Primitive  --ak-gray-800 / --ak-cyan-500 / --ak-rarity-6 …          有出处的原始色
-Semantic   --ak-bg-surface / --ak-fg-muted / --ak-accent / --ak-link …  随主题变化
-Bridge     --background-color-base / --color-progressive …           Codex / MW 令牌映射
-```
 
-命名一律 `--ak-{group}-{name}`。源文件是 `packages/tokens/src/` 下的 JSON5（W3C DTCG 格式）；`pnpm tokens`（`packages/tokens/build.ts`，Style Dictionary）生成 `packages/css/src/tokens.css`（CSS 自定义属性；同一份复制到 `packages/tokens/tokens.css`，随 `@mooncellwiki/prts-design-tokens` 发布）、`packages/css/src/bridge-codex.css`（Codex 桥接，见下）与 `packages/tokens/tokens.json`（机器可读，下面的表都读它）——这些都是生成物，改令牌改 JSON5，CI 会检查生成物是否最新。
+**编写组件、模板或 TemplateStyles 时，请一律使用「语义变量」**，不要直接使用原始色值，这样才能同时在深色和浅色主题下保持正确的对比度。
 
-点色块复制 `var(--…)`。
+::: tip 点击即可复制
+下方色板中，点击任意色块即可直接复制对应的 `var(--ak-…)` 写法。
+:::
 
 ## 原始色板
 
-组件不直接用原始色；需要时经由语义令牌引用。每个颜色都有出处，不用「看起来像」：
+原始色板的每个色值都来源于《明日方舟》官网样式、游戏解包 UI 素材或游戏数据表（`gamedata`）。
 
-| 令牌 | 出处 | 用途 |
+<details>
+<summary>查看主要颜色出处对照表</summary>
+
+| 变量 | 来源 | 典型用途 |
 |---|---|---|
-| gray-50 `#F5F5F5` | 游戏亮色面板 `left_bkg` | 亮色画布 |
-| gray-500 / 600 / 700 | 游戏 `btn_done` / `max_bg` / `btn_account_center` | |
-| gray-800 `#313131` | **游戏标准按钮** `btn_off` / `black_btn` | 默认按钮 |
-| gray-200 / 400 / 850 / 900 | 官网 | 官网灰阶、面板 |
-| gray-950 `#181818` / 1000 `#000` | 游戏深底 / 官网页面底 | |
-| **cyan-500** `#18D1FF` | 官网 CSS（42 处） | 暗色主题主强调 |
-| cyan-400 / 300 / 200 | 游戏 `select_round` / 官网 | 暗色链接、悬停 |
-| **blue-500** `#0098DC` | 游戏 `selected_back`、`bkg_openserver`、`<ba.vup>` | 亮色主题主强调；富文本增益 |
-| blue-400 / 600 | `<ba.kw>` / 游戏 `toggle_on` | 关键词 / 开关开启 |
-| **yellow-500** `#FFD800` | 游戏 `go_to_shop`、`image_exp_circle`；稀有度星 `#FFDE00` | 次强调、稀有度、提示 |
-| yellow-600 `#FFC90E` | `<ga.subtitle>` | 卡池副标题 |
-| lime-400 / 500 / 600 | 游戏 SP cost 底 / 官网 | SP、自动回复 |
-| orange-400 / 500 / 600 | 六星色 / `<ba.rem>` / 游戏任务追踪 | 六星、提醒 |
-| red-400 / 500 / 600 | `<ba.vdown>` / `<ba.enemy>` / 游戏 NEW | 减益、敌方、NEW |
-| red-700 / 800 / 900 | BREAKING NEWS / 确认按钮 / 专精三角 | 危险横幅、危险动作、专精 |
-| green-500 `#2FAC78` | `<ba.gild>` | 镀层 / 成功 |
-| purple-400 `#BF96ED` | 四星色 | |
+| `gray-50` `#F5F5F5` | 游戏浅色面板 `left_bkg` | 浅色模式页面底色 |
+| `gray-500 / 600 / 700` | 游戏 `btn_done`、`max_bg`、`btn_account_center` | 灰阶辅助色 |
+| `gray-800` `#313131` | 游戏标准按钮 `btn_off` / `black_btn` | 默认按钮背景 |
+| `gray-200 / 400 / 850 / 900` | 官网样式 | 官网中性灰与面板底色 |
+| `gray-950` `#181818` / `1000` `#000` | 游戏深底 / 官网背景 | 深色模式页面底色 |
+| `cyan-500` `#18D1FF` | 官网 CSS | 深色模式主强调色 |
+| `cyan-400 / 300 / 200` | 游戏 `select_round` / 官网 | 深色链接与悬停态 |
+| `blue-500` `#0098DC` | 游戏 `selected_back`、`bkg_openserver`、`<ba.vup>` | 浅色模式主强调色、富文本增益 |
+| `blue-400 / 600` | `<ba.kw>` / 游戏 `toggle_on` | 关键词高亮、开关开启 |
+| `yellow-500` `#FFD800` | 游戏 `go_to_shop`、经验环 | 次强调、稀有度与提示 |
+| `yellow-600` `#FFC90E` | `<ga.subtitle>` | 卡池副标题 |
+| `lime-400 / 500 / 600` | 游戏 SP 消耗底色 / 官网 | 技力消耗与自动回复 |
+| `orange-400 / 500 / 600` | 六星稀有度 / `<ba.rem>` / 任务追踪 | 六星标识、提醒 |
+| `red-400 / 500 / 600` | `<ba.vdown>` / `<ba.enemy>` / 游戏 NEW | 减益、敌方单位、NEW 标记 |
+| `red-700 / 800 / 900` | Breaking News / 确认按钮 / 专精三角 | 危险横幅、危险动作、专精标识 |
+| `green-500` `#2FAC78` | `<ba.gild>` | 蚀刻章镀层、成功状态 |
+| `purple-400` `#BF96ED` | 四星稀有度 | 四星标识 |
 
-### 中性色
+</details>
 
-取自游戏内 UI（标准按钮 `#313131`、亮色面板 `#F5F5F5`）与官网（`#1D1F20`、`#8D8D8D`、`#D2D2D2`）。
+### 中性灰阶
 
 <TokenTable prefix="color.neutral" />
 
-### 品牌：青 / 蓝
+### 品牌强调色（青 / 蓝）
 
 <TokenTable prefix="color.brand" />
 
-### 黄 · 绿 · 橙 · 红 · 紫
+### 辅助功能色（黄 / 绿 / 橙 / 红 / 紫）
 
 <TokenTable prefix="color.yellow" />
 <TokenTable prefix="color.lime" />
@@ -54,13 +59,13 @@ Bridge     --background-color-base / --color-progressive …           Codex / M
 <TokenTable prefix="color.red" />
 <TokenTable prefix="color.green-purple" />
 
-### 稀有度（官方色阶）
+### 官方稀有度色阶
 
-来源 `gamedata/excel/sandbox_table.json → charRarityColorList`，不用「看起来像」的近似色。填充色 `--ak-rarity-N`；文字用 `--ak-rarity-N-text`——暗色下就是填充色，亮色下加深到白底可读（见下面[稀有度文字色](#稀有度文字色)）。
+色值取自 `gamedata/excel/sandbox_table.json` 中的 `charRarityColorList`。填充色使用 `--ak-rarity-N`，文字使用 `--ak-rarity-N-text`（在浅色主题下会自动加深，确保在白底上清晰可读）。
 
 <TokenTable prefix="color.rarity" />
 
-用法：容器写 `data-rarity="1–6"`，子元素用 `var(--ak-r)`（填充）/ `var(--ak-r-text)`（文字）；便捷类 `.ak-r-text` `.ak-r-bg` `.ak-r-border` `.ak-r-bar`（左侧色条）`.ak-r-chip` `.ak-r-swatch`。星级组件见[稀有度 Rarity](/arknights/rarity)。
+**用法**：在容器上添加 `data-rarity="1"` 到 `"6"`，内部子元素即可直接使用 `var(--ak-r)`（填充色）、`var(--ak-r-text)`（文字色），或快捷类 `.ak-r-text`、`.ak-r-bg`、`.ak-r-border`、`.ak-r-bar`、`.ak-r-chip`、`.ak-r-swatch`。星级组件详见[稀有度](/arknights/rarity)。
 
 ```html demo
 <div class="ak-flex-col ak-gap-3">
@@ -69,9 +74,9 @@ Bridge     --background-color-base / --color-progressive …           Codex / M
 </div>
 ```
 
-### 技能 SP 回复类型
+### 技能 SP 回复类型色
 
-自动回复 / 攻击回复 / 受击回复 / 被动四种回复方式各一个色（游戏内 SP 条的颜色）；颜色不是唯一的信息载体，芯片上总有文字。触发方式不用彩色，用黑白反转：手动触发黑底白字、自动触发灰底。组件见[技能 SP](/arknights/sp)。
+分别对应自动回复、攻击回复、受击回复与被动四种游戏内技力条配色。触发方式不使用彩色，而是通过黑白反色区分（手动触发黑底白字，自动触发灰底）。详见 [SP 标签](/arknights/sp)。
 
 <TokenTable prefix="color.sp" />
 
@@ -79,11 +84,11 @@ Bridge     --background-color-base / --color-progressive …           Codex / M
 <div class="ak-flex ak-gap-2 ak-wrap ak-items-center"><span class="ak-sp">自动回复</span><span class="ak-sp ak-sp--attack">攻击回复</span><span class="ak-sp ak-sp--hit">受击回复</span><span class="ak-sp ak-sp--passive-recovery">被动回复</span><span class="ak-sp ak-sp--passive">被动</span><span class="ak-sp-trigger">手动触发</span><span class="ak-sp-trigger ak-sp-trigger--auto">自动触发</span><span class="ak-sp-cost">25</span><span class="ak-sp-init">14</span></div>
 ```
 
-## 语义令牌
+## 语义变量（组件与模板使用这一层）
 
-两套主题等价（终端 / 档案是双正典），同一个令牌在两列里各自的值。组件、模板、TemplateStyles 只用这一层。
+「档案（浅色）」与「终端（深色）」两套主题地位等同。下列变量会根据当前主题自动解析为对应色值。
 
-### 背景 / 表面
+### 背景与表面
 
 <TokenTable prefix="theme.background" themed />
 
@@ -99,25 +104,29 @@ Bridge     --background-color-base / --color-progressive …           Codex / M
 
 <TokenTable prefix="theme.link" themed />
 
-已访问链接不换色相（不用紫），就是链接色「褪一层」：亮色 = 链接色 55% + `--ak-fg-muted` 45%，暗色 = 青 62% + 画布 38%；悬停回到完整的 `--ak-link-hover`。**写死算好的实色**：不用 `color-mix`（正文链接不该依赖较新的特性），也不能写半透明——浏览器为防历史嗅探会丢掉 `:visited` 颜色的 alpha。活动主题要改链接色，就连 `--ak-link-visited` 一起给。样张见[排版 · 链接与行内](/content/typography#链接与行内)；对比度要求见[可访问性](/foundations/accessibility#对比度)。
+PRTS Design 的已访问链接不改用紫色，而是让原本的青蓝色「褪淡一层」，悬停时再恢复为完整的 `--ak-link-hover`。
 
-### 边框 / 焦点 / 选区
+::: details 为什么 `--ak-link-visited` 使用算好的实色而不是半透明？
+浏览器为了防止历史记录嗅探，会忽略 `:visited` 规则中的透明度通道（alpha），只保留 RGB。因此我们直接把混合后的实色（浅色为链接色 55% + 次要文字色 45%，深色为青色 62% + 画布底色 38%）写进变量中，也不依赖较新的 `color-mix()`。如果你的活动主题自定义了链接色，请同步覆写 `--ak-link-visited`。
+:::
+
+### 边框、焦点与选区
 
 <TokenTable prefix="theme.border" themed />
 
-### 状态
+### 状态色
 
 <TokenTable prefix="theme.status" themed />
 
-### 游戏内富文本
+### 游戏内富文本色
 
-来源 `gamedata_const.richTextStyles`：技能 / 天赋 / 模组描述里的 `<@ba.vup>…</>` 等标签，Lua / 模板转成 `<span class="ak-rt-*">`（也认别名 `.ba-vup` 这类）。暗色取游戏原色，亮色逐个加深到 AA 对比度。渲染与术语提示见[富文本 Rich text](/arknights/rich-text)。
+对应游戏数据 `gamedata_const.richTextStyles` 中的 `<@ba.vup>` 等富文本标记。深色模式直接使用游戏原色，浅色模式逐个调深以确保达到 WCAG AA 对比度。详见[游戏内富文本](/arknights/rich-text)。
 
 <TokenTable prefix="theme.rich-text" themed />
 
 ```html demo
 <table class="wikitable ak-compact" style="width:100%">
-<tr><th>标签</th><th>类名</th><th>游戏内色</th><th>示例</th></tr>
+<tr><th>游戏标签</th><th>类名</th><th>游戏原色</th><th>渲染示例</th></tr>
 <tr><td>&lt;@ba.vup&gt;</td><td>.ak-rt-vup</td><td>#0098DC</td><td>攻击力<span class="ak-rt-vup">+50%</span></td></tr>
 <tr><td>&lt;@ba.vdown&gt;</td><td>.ak-rt-vdown</td><td>#FF6237</td><td>防御力<span class="ak-rt-vdown">-30%</span></td></tr>
 <tr><td>&lt;@ba.rem&gt;</td><td>.ak-rt-rem</td><td>#F49800</td><td>造成<span class="ak-rt-rem">法术</span>伤害</td></tr>
@@ -135,30 +144,45 @@ Bridge     --background-color-base / --color-progressive …           Codex / M
 
 <TokenTable prefix="theme.rarity-text" themed />
 
-### 装饰
+### 装饰变量
 
 <TokenTable prefix="theme.decoration" themed />
 
-## 主题机制
+## 主题切换机制
 
-两套主题等价，按 `<html>` 上的类切换——与 Vector 2022 / Minerva 的 `mw.user.clientPrefs` 同一机制（未登录也可用），核心与扩展对暗色的适配（Codex 令牌）因此可以复用：
+### MediaWiki 环境
 
+沿用 MediaWiki 1.43 标准的客户端偏好类名，挂在 `<html>` 上：
+
+```text
+html.skin-theme-clientpref-os      跟随系统深浅色（默认）
+html.skin-theme-clientpref-day     档案模式（浅色）
+html.skin-theme-clientpref-night   终端模式（深色）
 ```
-html.skin-theme-clientpref-os      跟随系统（默认；@media prefers-color-scheme）
-html.skin-theme-clientpref-day     档案模式（亮）
-html.skin-theme-clientpref-night   终端模式（暗）
-```
 
-非 MW 环境（预览、Storybook、本站示例）用 `data-theme="light | dark"`。**局部主题**：亮 / 暗两块令牌同时挂在 `.ak-scope[data-theme="light | dark"]` 上（自定义属性在更近的祖先上声明就覆盖继承值），一个 widget 可以固定走终端 / 档案配色，与页面主题无关——Vue 里是 `<AkScope theme>`，见[作用域](/components/scope)；主题无关块里引用了语义令牌的 `--ak-select-arrow` 在作用域上重新声明，高对比偏好也作用于作用域亮色。切换：`mw.user.clientPrefs.set('skin-theme', 'night')`；页眉里的外观开关就是做这件事（见[皮肤骨架 · 页眉](/chrome/header#外观开关)）。
+在脚本中可通过 `mw.user.clientPrefs.set('skin-theme', 'night')` 切换主题。
 
-## 页眉 / 头图 / 画布的主题接口
+### 站外页面与局部主题
 
-皮肤的「框」在两套主题下都是黑的；活动主题（Gadget / Common.css）只覆盖这一组变量，不碰选择器。怎么用、示例主题见[皮肤骨架 · 头图与主题接口](/chrome/theming)。
+在纯 HTML、Vue 或 Storybook 环境中，使用 `data-theme="light"` 或 `data-theme="dark"` 切换主题：
+
+- 挂在 `<html>` 上作用于整页；
+- 挂在 `.ak-scope[data-theme="dark|light"]`（Vue 为 `<AkScope theme="dark|light">`）上可让**局部区块固定使用某一套主题**，不受页面其余部分影响，详见[作用域](/components/scope)。
+
+## 活动主题接口（页眉、头图与画布）
+
+皮肤顶栏在深浅主题下都保持深色。如果在大版本活动期间需要更换页眉配色、站标、头图或背景底纹，站点小工具只需覆写以下这组接口变量，无需编写覆盖选择器。完整示例见[头图与活动主题](/chrome/theming)。
 
 <TokenTable prefix="chrome" />
 
-## Codex / MediaWiki 桥接
+## MediaWiki Codex 颜色桥接
 
-MediaWiki 核心与扩展（Codex 组件、mw-message-box、OOUI 的一部分）读这些变量；映射到 PRTS Design 语义令牌后，皮肤之外的 UI 自动换肤。它们单独生成在 `bridge-codex.css`（`skins.akds.base` 模块），只属于 Arknights 皮肤：加载到别的皮肤（Vector 2022 …）上会把宿主自己的 Codex 配色整体改掉，所以不在 `tokens.css`、也不进 npm 包的默认入口 `standalone.css`。
+MediaWiki 1.43 核心界面与部分扩展（Codex 组件、消息框、Echo 通知等）依赖 Codex 变量。`bridge-codex.css` 将这些变量映射到 PRTS Design 语义变量，使核心界面自动跟随明暗主题。
+
+> 该文件仅由 Arknights 皮肤加载，不包含在 `tokens.css` 或 npm 独立 CSS 包中，以免影响其他 MediaWiki 皮肤原有的 Codex 配色。
 
 <TokenTable prefix="codex" />
+
+::: details 变量源文件与构建方式
+所有变量以 W3C DTCG 格式维护在 `packages/tokens/src/` 下的 JSON5 文件中。修改后运行 `pnpm tokens`（基于 Style Dictionary），会自动同步生成 `tokens.css`、`bridge-codex.css` 与 `tokens.json`。请勿手动修改生成产物。
+:::

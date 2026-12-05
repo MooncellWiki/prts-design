@@ -4,88 +4,125 @@ title: 干员页样例（陈）
 
 # 干员页样例（陈）
 
-信息结构 1:1 取自 prts.wiki 现网「陈」页面的 19 个章节。顶部「干员信息」= 现网 `CharinfoV2` Widget 原样（DOM / CSS / JS 一字不改，静态文件快照在 `preview/vendor/charinfo/`），其余章节 = 现网各模板 → 设计系统组件的映射（见下）。
+本页 1:1 复现 prts.wiki 现网「陈」页面的全部 19 个章节。接入新皮肤时**干员页 Wikitext 一字不改、章节一节不少**，改造集中在各模板输出的 HTML 结构上；顶部的立绘展示模块（`CharinfoV2` Widget）先保持原样运行，其余章节全部映射为 PRTS Design 组件。
 
-源文件 `preview/_src/pages/operator.html`。
+- **源文件与构建**：`preview/_src/pages/operator.html`，运行 `python3 scripts/build-preview.py` 生成预览页。
+- **演示参数**：在预览页地址栏附加 `?spine=char_4104_coldst` 可切换其他干员模型，附加 `?spine=enemy_1265_durcar` 可预览含 31 个模型分支的敌人（自走车）。
 
 <PageFrame page="operator.html" />
 
-## 章节
+## 页面与皮肤的分工
 
-现网「陈」页面的 wikitext 是 19 节模板调用。新皮肤下**干员页的 wikitext 一字不改，章节一节不少**：改的是各模板输出的 HTML（换成设计系统组件）；<code v-pre>{{CharinfoV2}}</code> 这块连样式表都先不动——原样跑现网 Widget，皮肤只补接缝。
+- **皮肤层**：干员页不需要特殊的皮肤页面级规则，标题、动作簇与右侧目录照常工作（目录自动收集 19 个 `h2` 章节及技能、模组等 `h3` 子节）。
+- **页面层**：
+  - 模板专属排布样式（`.op-*`）归属各自模板的 TemplateStyles（如 `Template:异格干员/styles.css`、`Template:属性/styles.css`、`Template:人员档案/styles.css` 与语音记录样式），预览页汇总在页内 `<style>` 中。
+  - 干员模型样式（`.sv-*`）归属 `SpineViewer` 小工具自带样式表。
+  - 属性计算器（`Widget:PropertyCalc`）与语音记录（VoiceTable，音频直连 `torappu.prts.wiki`）在预览页中由本地演示脚本模拟交互；顶部立绘舞台直接运行现网 `CharinfoV2` 的真实脚本，预览脚本仅补充计算容器缩放系数。
 
-异格一览 `.op-alter` → **干员信息**（现网 Widget 原样）→ 特性 `.ak-kv--boxed` → 获得方式 `.ak-kv--inline` → 属性（`.op-calc` 属性计算器 + 模组选择 + `.ak-attrs` / 四档 wikitable）→ 攻击范围 ×3 → 天赋（条件表 + 潜能 · 算法开关）→ 潜能提升 `.ak-pot-list` → 技能 ×3（全等级表 + 日 / 英名 + 提示 + 范围 + 备注）→ 后勤技能 → 精英化材料 → 技能升级材料（+ 专精三技能表）→ 模组 ×3 `.ak-module`（原型证章 + X + Y）→ 相关道具 → 干员档案（竖排页签 9 段 + 未获得时档案 `.ak-archive`）→ 语音记录（语种切换 + 38 条 `.ak-voice`）→ 干员密录 → 悖论模拟 → 干员异格任务（已删除存档）→ 干员模型 `.sv`（[SpineViewer](#干员模型)）→ 引用 + navbox。
+## 章节流向与核心排版调整
 
-- 舞台之下**不设身份栏 / 题注**：代号 / 星级 / 职业 · 分支 · 位置 / 标签 / 画师 / CV / 时装舞台 HUD 上都有（手机版样式表只藏按钮，这些字段照留），所属在「属性」节的所属势力行；HUD 之外只剩情报编号 / 干员序号 / 游戏内 ID / 日文名——前三者不是关键信息，日文名属多语言名称数据，都不值得在门面外显。先前的身份栏键值表 8 行里 6 行与 HUD 复读，已整块删掉。舞台文字全由 JS 填入，无 JS / 爬虫看到的舞台是空的——生产环境若在意，让模板另出一份 `visually-hidden` 的键值，不做可见复读。
-- 属性表四维之下再四行：部署费用 / 阻挡 / 攻击间隔 / 再部署——这四项游戏数据里就是按精英阶段存的，和四维同一个轴，不另起键值表（现网附加属性表里 colspan 横跨的那几项，「19 → 21 → 23」是在一格里手搓列轴）；势力两项 `.ak-kv--inline` 一行做表脚。
+整页保留现网全部 19 节内容，依次为：
 
-## 现网模板 → 组件
+> 异格一览 `.op-alter` → **干员信息**（现网 `CharinfoV2`）→ 特性 `.ak-kv--boxed` → 获得方式 `.ak-kv--inline` → 属性（计算器 + 模组选择 + 四档属性表）→ 攻击范围 ×3 → 天赋（潜能 / 算法开关）→ 潜能提升 → 技能 ×3 → 后勤技能 → 精英化材料 → 技能升级与专精材料 → 模组 ×3 → 相关道具 → 干员档案 → 语音记录 → 干员密录 → 悖论模拟 → 干员异格任务（存档）→ 干员模型（[SpineViewer](#干员模型)）→ 引用与导航箱
 
-| 现网（wikitext → 输出） | 新结构 | 说明 |
+相比现网做了两项重点信息整理：
+
+- **立绘舞台下方不再重复放置身份信息表**：代号、星级、职业、分支、位置、标签、画师、CV 与时装均已在舞台 HUD 中完整展示（移动端样式同样保留这些字段），所属势力则位于「属性」章节表脚，不再在舞台下重复罗列键值表。（若生产环境关注无 JS 或爬虫可读性，可由模板额外输出 `visually-hidden` 文本。）
+- **部署类参数并入四档属性表**：部署费用、阻挡数、攻击间隔、再部署时间在游戏数据中同样随精英阶段变化，与生命、攻击、防御、法抗同属一个时间轴。将其紧跟四维排入同一张四档表，不再拆成两张表；「所属势力 / 隐藏势力」两项以 `.ak-kv--inline` 放在表脚。
+
+## 现网模板对照
+
+| 现网模板（Wikitext → 原输出） | 新组件结构 | 说明 |
 |---|---|---|
-| <code v-pre>{{异格干员}}</code> → `.alter-operator-list` wikitable | `.op-alter`：黑标「异格一览」+ 原型 / 异格 [`.ak-op-card--sm`](/arknights/op-card)（当前页 `.is-current`）+ `<details>` 说明 | 现网的 popup 说明改成就地展开 |
-| <code v-pre>{{CharinfoV2}}</code> → <code v-pre>{{#widget:charinfoV2}}</code> | **原样**：DOM、`charinfo_*.min.css` ×2（600px 切桌面 / 手机）、`charinfo_*.min.js` + `charId*.js` + `charVoice*.js`、模板参数生成的内联数据全部照旧；皮肤只补几条接缝规则 | 见下「CharinfoV2 怎么接」 |
-| <code v-pre>{{干员获得方式}}</code> → cbox 提示 + wikitable | [`.ak-cbox--tip`](/components/cbox)（另见「干员上线时间一览」，位置同现网：先提示后表）+ [`dl.ak-kv--inline`](/arknights/kv)（两对一行；获得方式值用中性 `.ak-tag`，不用 `--yellow`——整页的黄只留给真要强调的东西） | |
-| <code v-pre>{{属性}}</code> → `Widget:CharEquipSelector` 模组下拉 + 附加属性表 + 四档属性表 + `Widget:PropertyCalc` 计算器 | `.op-calc`（[`.ak-phase-tabs`](/arknights/phase-tabs) + 裸 `<input>` `<select>`：等级 / 信赖 / 潜能 / 模组 + [`.ak-attrs`](/arknights/attrs) HUD 读数）+ `wikitable.ak-compact`（精英 0 1 级 / 精英 0 满级 / 精英 1 满级 / 精英 2 满级 / 信赖加成上限；四维 + 部署四项）+ `dl.ak-kv--inline`（所属势力 / 隐藏势力） | 计算器与模组选择合成一块：选了潜能，「潜能提升」节里对应格点亮 |
+| <code v-pre>{{异格干员}}</code> → `.alter-operator-list` | `.op-alter`：黑标「异格一览」+ 原型 / 异格 [`.ak-op-card--sm`](/arknights/op-card)（当前页 `.is-current`）+ `<details>` 说明 | 原弹窗说明改为就地折叠展开 |
+| <code v-pre>{{CharinfoV2}}</code> → <code v-pre>{{#widget:charinfoV2}}</code> | **原样保留**：DOM、双端 CSS/JS 与模板内联参数不变，仅补充四条兼容适配样式 | 详见[顶部舞台：CharinfoV2 兼容接入](#顶部舞台-charinfov2-兼容接入) |
+| <code v-pre>{{干员获得方式}}</code> → 提示框 + wikitable | [`.ak-cbox--tip`](/components/cbox)（先提示后表）+ [`dl.ak-kv--inline`](/arknights/kv) | 获得方式值使用中性 `.ak-tag`，避免滥用强调黄 |
+| <code v-pre>{{属性}}</code> → `Widget:CharEquipSelector` + 附加表 + 四档表 + `Widget:PropertyCalc` | `.op-calc`（[`.ak-phase-tabs`](/arknights/phase-tabs) + 原生 `<input>` / `<select>` + [`.ak-attrs`](/arknights/attrs) 读数）+ `wikitable.ak-compact`（四维 + 部署四项）+ `dl.ak-kv--inline`（势力表脚） | 计算器与模组选择合为一体；切换潜能时联动点亮「潜能提升」对应格 |
 | <code v-pre>{{干员攻击范围}}</code> → 三格 wikitable | `.op-ranges > .ak-range` ×3（精英零 / 一 / 二），见[攻击范围](/arknights/range) | |
-| <code v-pre>{{天赋列表3}}</code> → wikitable + `Widget:Passages switch` | [`table.ak-talent-table`](/arknights/talent-table)：潜能开关 `.is-pot`（描述换成潜能版）+ **算法开关 `.is-calc`**（描述里每个加成项前露出 `.ak-calc--add / --mul / --fadd / --fmul` 四枚标记 + `tfoot` 图例行） | 同现网「潜能 / 算法」两个复选框 |
-| <code v-pre>{{潜能提升}}</code> → 五格 wikitable | [`.ak-pot-list > .ak-pot`](/arknights/pot-list)（图标 + 小标 + 效果；`.is-on` 由属性面板点亮） | |
-| <code v-pre>{{技能}}</code> ×3 → 表头 + 全等级 wikitable + 备注 | [`.ak-skill-sheet`](/arknights/skill-sheet)：表头（图标 / 名称 + 日 / 英名 / SP 芯片（提示解释回复与触发方式）/ 开放阶段 / 范围 `.ak-range--sm`）+ `.ak-skill-table`（1–7 + 专精 Ⅰ–Ⅲ；列头芯片带提示：初始 / 消耗 / 持续的定义）+ `__note`；术语与异常效果 = `.ak-rt-term.ak-tip--wide` | 现网的 <code v-pre>{{术语}}</code> / <code v-pre>{{异常效果}}</code> 弹窗 → 宽版提示 |
-| <code v-pre>{{后勤技能}}</code> → wikitable（条件 / 图标 / 技能 / 房间 / 描述） | `wikitable.ak-compact` + `.ak-elite`；图标位 `.ak-glyph-box` | 现网技能图标由 Cargo 查出，样例用线稿占位 |
-| <code v-pre>{{精英化材料}}</code> <code v-pre>{{技能升级材料}}</code> → wikitable | [`.ak-materials`](/arknights/materials)（1→2 … 6→7，`__divider` 写「达到精英阶段 1 后解锁」）+ 专精 `wikitable`（三技能 × 专精 Ⅰ–Ⅲ，同现网一张表对比） | 材料 `.ak-item--sm` + 提示名称；图还是现网那张 `道具_带框_<名>.png`，<code v-pre>{{道具图标}}</code> 只换外壳：`<div style="display:inline-block;position:relative">` + `.prts-item-quantity-label` → `.ak-item` + `.ak-item__count` |
-| <code v-pre>{{模组}}</code> ×N → `.equiptemplate` | [`.ak-module[data-color]`](/arknights/module)：型号块（类型图标 + SWO-X）+ 名称 + 说明提示 + 基础信息（故事默认定高 5 行、框内可滚动，「全文阅读」checkbox 展开成全高）+ 三阶段（角标 · 属性 · 特性追加 / 天赋更新）+ 解锁任务 + 解锁需求与材料（游戏的信赖 / 等级圆章 + 任务圆钮，悬停出 `data-ak-tip`，+ `.ak-item-list`）；原型证章 = 同一张卡不带 `data-color` | `类型颜色` → `data-color`；<code v-pre>{{修正}}</code> → `.template-fix-mark` + `<references group=注>` |
+| <code v-pre>{{天赋列表3}}</code> → wikitable + `Widget:Passages switch` | [`table.ak-talent-table`](/arknights/talent-table)：潜能开关 `.is-pot` + 算法开关 `.is-calc`（露出 `.ak-calc--add / --mul / --fadd / --fmul` 标记与 `tfoot` 图例） | 对应现网「潜能 / 算法」双复选框 |
+| <code v-pre>{{潜能提升}}</code> → 五格 wikitable | [`.ak-pot-list > .ak-pot`](/arknights/pot-list)（图标 + 小标 + 效果，`.is-on` 与属性面板联动） | |
+| <code v-pre>{{技能}}</code> ×3 → 表头 + 全等级表 + 备注 | [`.ak-skill-sheet`](/arknights/skill-sheet)：表头（图标 / 名称 + 日英名 / SP 芯片 / 开放阶段 / 小号范围 `.ak-range--sm`）+ `.ak-skill-table`（1–7 + 专精 Ⅰ–Ⅲ）+ `__note` | <code v-pre>{{术语}}</code> 与 <code v-pre>{{异常效果}}</code> 弹窗统一改用 `.ak-rt-term.ak-tip--wide` 宽提示 |
+| <code v-pre>{{后勤技能}}</code> → wikitable | `wikitable.ak-compact` + `.ak-elite` + 图标位 `.ak-glyph-box` | 现网技能图标来自 Cargo，预览页使用线稿占位 |
+| <code v-pre>{{精英化材料}}</code> · <code v-pre>{{技能升级材料}}</code> → wikitable | [`.ak-materials`](/arknights/materials)（`__divider` 标示「达到精英阶段 1 后解锁」）+ 专精对比 `wikitable` | 图标复用现网合成图 `道具_带框_<名>.png`，<code v-pre>{{道具图标}}</code> 仅替换外壳为 `.ak-item` + `.ak-item__count` |
+| <code v-pre>{{模组}}</code> ×N → `.equiptemplate` | [`.ak-module[data-color]`](/arknights/module)：型号块 + 名称 + 基础信息（故事默认 5 行可滚，勾选「全文阅读」展开）+ 三阶段效果 + 解锁任务与材料圆章；原型证章复用同款卡片但不带 `data-color` | `类型颜色` 对应 `data-color`；<code v-pre>{{修正}}</code> 对应 `.template-fix-mark` + `<references group=注>` |
 | <code v-pre>{{相关道具}}</code> → wikitable | `wikitable.ak-compact` + `.ak-item` | |
-| <code v-pre>{{人员档案}}</code> → 折叠 wikitable（9 段）+ 未获得时档案 | `.op-files`：默认收起的 `.ak-panel--collapsible`，展开后 9 段 `.ak-dossier` 首尾相接（段头浅底 = 标题 + 紧跟的 `__unlock`；正文是游戏原文 `<p>`，基础档案 / 综合体检也不拆表）；未获得时档案另一块面板 → `.ak-archive`（解锁条件 `.ak-stage-code`），见[档案](/arknights/dossier) | 同现网「————人员档案」折叠表；9 段全在 DOM 里 |
-| <code v-pre>{{:xx/语音记录}}</code>（`#voice-table-root` VoiceTable + `#voice-data-root` 多语种数据） | 默认收起的 `.ak-panel--collapsible`（同现网「语音记录」折叠条；「如需播放并下载…」提示框在面板外）里：`.ak-voice-toolbar` 两排 `.ak-voice-langs`：**文本**（台词语言 `.ak-chip` 多选，可一个不选）+ **语种**（音频差分单选，带 CV 名）+ [`.ak-voice-list > .ak-voice`](/arknights/voice)（标题 / `__cond` 解锁条件 / 文件名 `.ak-code-id` / 文本 `data-cn data-jp data-en data-kr data-yue`） | 38 条全部列出；文本选几种就显示几行，语种只换音频；独立的 `/语音记录` 页每条多一枚下载钮 `.ak-voice__download`，干员页里不给 |
-| <code v-pre>{{干员密录}}</code> <code v-pre>{{悖论模拟}}</code> → 折叠 wikitable | [`.ak-archive`](/arknights/archive)：头（kicker + 标题 + 解锁条件 `.ak-elite` / `.ak-trust`）+ 体（文案）+ 脚（阅读密录 / 关卡 `.ak-stage` / 首通奖励 `.ak-item`） | |
-| <code v-pre>{{干员异格任务}}</code> → cbox + wikitable | `.ak-cbox--warning`（已删除、仅存档；图标 `i-trash` = 现网 delete-empty）+ `wikitable.ak-compact` + `.ak-item-list` + `.ak-chevrons` | |
-| <code v-pre>{{spineId}}</code>（SpineViewer） | `.sv`：选择条（时装 `.ak-chip` · 模型 `.ak-select`）+ 舞台 + 动作列表 + 时间轴 / 播放条 | 见下「[干员模型](#干员模型)」；未载入时只有一个「载入模型」`.ak-btn--primary` |
+| <code v-pre>{{人员档案}}</code> → 折叠表 + 未获得时档案 | `.op-files` 默认收起的 `.ak-panel--collapsible`（内含 9 段首尾相接的 `.ak-dossier`，正文保持原文 `<p>` 不拆表）+ 未获得时档案 `.ak-archive`（含 `.ak-stage-code`），见[档案](/arknights/dossier) | 9 段档案全量保留在 DOM 中 |
+| <code v-pre>{{:xx/语音记录}}</code>（VoiceTable） | 默认收起的 `.ak-panel--collapsible`（下载提示框置于面板外），内含 `.ak-voice-toolbar` 双排 `.ak-voice-langs`（**文本** `.ak-chip` 多选 + **语种**单选带 CV 名）+ 38 条 [`.ak-voice-list > .ak-voice`](/arknights/voice)（`data-cn/jp/en/kr/yue`） | 文本选几种显示几行，语种仅切换音频；下载按钮 `.ak-voice__download` 仅在独立的 `/语音记录` 页显示 |
+| <code v-pre>{{干员密录}}</code> · <code v-pre>{{悖论模拟}}</code> → 折叠 wikitable | [`.ak-archive`](/arknights/archive)：头部（kicker + 标题 + `.ak-elite` / `.ak-trust`）+ 文案正文 + 页脚（阅读密录 / `.ak-stage` / 首通奖励 `.ak-item`） | |
+| <code v-pre>{{干员异格任务}}</code> → cbox + wikitable | `.ak-cbox--warning`（已删除存档，`i-trash` 图标）+ `wikitable.ak-compact` + `.ak-item-list` + `.ak-chevrons` | |
+| <code v-pre>{{spineId}}</code>（SpineViewer） | `.sv`：选择条（时装 `.ak-chip` + 模型 `.ak-select`）+ 舞台 + 动作列表 + 时间轴与导出栏 | 详见[干员模型](#干员模型)；未载入时只显示「载入模型」`.ak-btn--primary` |
 | <code v-pre>{{干员导航}}</code> | `.navbox`（见[分类栏与杂项](/content/catlinks#工具类)） | |
 
-## CharinfoV2 怎么接
+## 顶部舞台：CharinfoV2 兼容接入
 
-样例页就是这么接的，生产环境同理。
+<code v-pre>{{#widget:charinfoV2}}</code> 输出的 DOM、内联参数（`char_info`、`charimg_params`、`charskin_params`、`back_list` 等）、双端样式表（`charinfo_*.min.css`，600px 切换）以及脚本和字体（`charinfo_*.min.js`、`charId*.js`、`charVoice*.js`、crypto-js、`charname`）均**原样运行**。
 
-- **Widget 原样**：<code v-pre>{{#widget:charinfoV2}}</code> 输出的 DOM、模板参数生成的内联数据（`char_info` / `charimg_params` / `charskin_params` / `back_list` …）、`charinfo_*.min.css`（桌面 / 手机两份，600px 切）、`charinfo_*.min.js` + `charId*.js` + `charVoice*.js`、crypto-js、`charname` 字体全部照旧。样例把这些静态文件钉版本抓成快照 `preview/vendor/charinfo/`（`scripts/fetch-charinfo.py`；`NOTICE.md` 记着来源与仅有的改动——CSS 里几处 `url()` 改相对路径、charVoice 只留陈），立绘 / 场景图 / 职业 · 星级 · 分支图标 / BGM / 语音仍由脚本运行时从 media / static / torappu.prts.wiki 拉。
-- **依赖**：脚本用 `RLQ.push(['jquery', fn])` 等 jQuery——MW 里 ResourceLoader 照常处理；样例页自带 jQuery 3.7.1（= MW 1.43）和两行 RLQ 替身。
-- **接缝规则**（样例页 `<style>` 的「舞台接缝」段；生产放 Widget 自己的 `<style>` 或站点样式）：
-  1. 桌面版舞台 1024×576 定宽、Widget 自己不缩（现网 Vector 正文 975 宽也就那么溢出着），正文列比它窄时整块 `zoom: var(--op-stage-zoom)`（页面脚本按列宽算）。用 zoom 不用 transform：Widget 的「全屏查看」是把 wrapper 设成 `position: fixed` 铺满视口，transform 会改它的包含块、zoom 不会；再加 `:has(> .charinfo-wrapper[style*="fixed"]) { zoom: 1 }`，全屏时不缩。
-  2. 全屏层与手机「查看立绘」层的 z-index 抬到 `--ak-z-modal` 之上（Widget 内联的 999 只够压 Vector——它顺手压下去的 `#mw-panel` `#mw-head` 皮肤里没有）。
-  3. `line-height: 1.6`（Vector 正文行高；Widget 的文字全靠继承，皮肤正文的 1.7 会把画师面板 / 语音气泡撑高一点）。
-  4. Widget 的两份样式表按**视口**宽度切（600px），脚本却按**正文**宽度（舞台的祖父元素 `#mw-content-text`）<600 判手机版。视口 601 起、正文列还不到 600 的那一段（皮肤里约 601–690），脚本会给桌面版的 1024 舞台套上手机版的缩放（`transform: scale(正文宽 / 600)` + 容器内联宽高），舞台撑出页面一倍：`@media (min-width: 601px)` 里把容器的内联宽高、wrapper 的内联 transform 用 `!important` 压掉，页面脚本算 zoom 时同样按视口判，这一段照桌面版缩。脚本内部仍当自己是手机版（时装面板的几处内联定位走手机那套），根治得改 Widget 的脚本（判断换成 `matchMedia('(max-width: 600px)')`）。
-- **接缝之外**：Widget 的手机版由脚本按正文宽度 <600 在加载时一次性决定（自己 transform 缩放，不响应 resize），视口 ≤600 时皮肤不插手——它量的是舞台的祖父元素，样例骨架因此照 MW 原样保留 `#mw-content-text.mw-body-content > .mw-parser-output` 两层（并成一层会量到带内边距的 `.ak-body`，手机上舞台比正文宽出 24px）；看图模式的滚轮缩放 / 拖拽用 `getBoundingClientRect` 对 `offsetWidth`，zoom 之下拖动手感会差一个系数（全屏时 zoom 归 1，不受影响）。
+立绘、场景、图标、BGM 与语音仍在运行时从 `media / static / torappu.prts.wiki` 加载。为了让旧 Widget 平滑贴合新皮肤，只需补充四条**兼容适配样式**（预览页写在页内 `<style>` 中，生产环境放入 Widget 样式表或站点样式）：
 
-### 换皮草案（暂不接入）
+1. **按正文列宽等比缩放**：桌面版舞台固定 1024×576px 且不自适应。正文列更窄时，脚本按列宽计算比例并通过 `zoom: var(--op-stage-zoom)` 缩放。
+   - 不用 `transform` 是因为 Widget 的全屏查看依赖 `position: fixed`，`transform` 会破坏其包含块；同时配合 `:has(> .charinfo-wrapper[style*="fixed"]) { zoom: 1 }` 确保全屏恢复原尺寸。
+2. **提升全屏与立绘查看层级**：将全屏层与移动端「查看立绘」层的 `z-index` 抬高到 `--ak-z-modal` 之上（Widget 原内联的 `999` 仅针对旧 Vector 皮肤）。
+3. **固定舞台行高**：给舞台容器显式设置 `line-height: 1.6`（与旧 Vector 一致），避免新皮肤 `1.7` 的正文行高撑高画师面板与语音气泡。
+4. **修补 601–690px 宽度临界区**：Widget 的样式表按**视口宽 600px** 切换桌面/移动版，但脚本按**正文容器 `#mw-content-text` 宽度 < 600px** 判定移动端。
+   - 视口 601–690px 之间桌面样式已生效、正文列宽仍不足 600px，脚本会误给 1024px 桌面舞台套上移动端缩放（`transform: scale(正文宽 / 600)` + 内联宽高）导致严重溢出。
+   - 兼容方案是在 `@media (min-width: 601px)` 中用 `!important` 覆盖内联宽高与 `transform`，交由页面脚本统一按桌面版缩放；彻底根治则需将 Widget 脚本判断改为 `matchMedia('(max-width: 600px)')`。
 
-`packages/css/src/charinfo.css` 是对同一套 DOM 的皮肤化草案：黑玻璃 HUD（同页眉）、直角、选中 = 青条 + 青字、名字牌 = 思源 900 + 6px 青条（不再要 `charname` 字体）、时装 / 场景抽屉从右缘滑入、整块按容器宽度 `transform: scale(var(--charinfo-scale))`、≤639 藏 HUD 只留页签与名字牌。它不在 `index.css` / `skin.json` 里。真要接入得连 JS 一起改三处：resize 只设 `--charinfo-scale`；选中态从换蓝图标 + 内联 color 改成加类 `.is-active`；面板 / 抽屉开合从内联 height / right / opacity 改成加类 `.is-open` `.is-show` `.is-watch`。先把现网的动效 / 文本排布 / 试听语音 / BGM 原样看全，再定换皮范围。
+::: details 预览快照、DOM 嵌套与已知细节
+- **静态快照**：预览页将现网 `charinfo` 静态文件固定版本保存至 `preview/vendor/charinfo/`（由 `scripts/fetch-charinfo.py` 抓取，具体微小修改记录于目录内 `NOTICE.md`）。脚本通过 `RLQ.push(['jquery', fn])` 等待 jQuery，MediaWiki 中由 ResourceLoader 处理，预览页内置 jQuery 3.7.1 与轻量 `RLQ` 模拟。
+- **保留 MediaWiki 双层容器**：Widget 移动端在加载时一次性测量祖父元素（`#mw-content-text`）宽度计算缩放（不响应 resize），视口 ≤ 600px 时皮肤不介入。预览骨架因此严格保留 `#mw-content-text.mw-body-content > .mw-parser-output` 两层嵌套——若合并为一层，脚本会测到含内边距的 `.ak-body`，导致移动端舞台比正文宽出 24px。
+- **看图模式拖拽**：在非全屏 `zoom` 缩放状态下，看图模式的滚轮缩放与拖拽因 `getBoundingClientRect` 与 `offsetWidth` 存在比例差，手感会偏移一个缩放系数；切入全屏后 `zoom` 归 `1`，不受影响。
+:::
+
+::: details 换皮草案（暂未接入）
+`packages/css/src/charinfo.css` 是一份针对同套 DOM 的深色玻璃 HUD 换皮草案（直角、青色选中条、思源黑体 900 名字牌、右侧滑入抽屉、按容器宽度 `transform: scale(var(--charinfo-scale))` 缩放，≤ 639px 仅留页签与名字牌），目前尚未纳入 `index.css` 与 `skin.json`。
+
+后续如需接入，需要同步改造 Widget 脚本的三处逻辑：窗口缩放时仅设置 `--charinfo-scale`；选中态从切换蓝色图标与内联颜色改为切换 `.is-active`；面板与抽屉开合从修改内联 `height` / `right` / `opacity` 改为切换 `.is-open` / `.is-show` / `.is-watch`。
+:::
 
 ## 干员模型
 
-页面最后一节 = 现网的 SpineViewer（prts-widgets `src/widgets/SpineViewer/`）。**运行时、模型地址、`meta.json` 的结构都与现网相同**（样例页真的从 `torappu.prts.wiki` 取模型来播；运行时是 prts-widgets 那一份的快照 `preview/vendor/spine/`，`node scripts/fetch-spine.ts`；导出 GIF 用的 gifenc 同现网一个版本，快照在 `preview/vendor/gifenc/`，`node scripts/fetch-gifenc.ts`，点了导出才加载），换的是「怎么看」。样例页那段脚本是 Widget 的替身，地址栏加 `?spine=char_4104_coldst` 可以换一位干员看（动作多的 / JSON 骨骼的 / 只有「战斗」一面的）；`?spine=enemy_1265_durcar` 是模型多的敌人（自走车，31 个；敌人没有 `meta.json`，模型表是页面里内联的那份，样例页留了一份快照）。
+页面最后一节对应现网的 `SpineViewer`（`prts-widgets` 的 `src/widgets/SpineViewer/`）。运行时、模型地址与 `meta.json` 结构均与现网一致，预览页直接从 `torappu.prts.wiki` 拉取真实模型播放。初始仅显示一枚「载入模型」主按钮（`.ak-btn--primary`），点击后再按需下载运行时与模型数据，加载失败时在按钮旁显示红色错误提示。
 
-现网是一张卡片：左边三个下拉（时装组 / 模型组 / 动画）、循环开关、背景取色器、速度滑杆、四个圆按钮，右边一块 300×300 的画布（1000×1000 的画布缩到 0.3）。这里拆成四块，从上到下是「选哪个 → 看 → 控制」：
+整体版式按「**选择条 → 舞台 + 动作列表 → 时间轴与导出**」自上而下组织，替代现网将所有下拉与滑杆堆在 300×300 小画布左侧的旧卡片布局。
 
-- **选择条**：时装是一排[筛选芯片](/components/chip)，模型是[下拉选择](/components/select)（正面 / 背面 / 基建，顺序固定），宽度随最长的名字；手机上弹的是系统的滚轮选择器。两栏都靠左、挨着排（操作区聚在一起，不把模型甩到最右边），一行放不下时模型整栏换到下一行。干员的模型只有这三个（游戏里小人只分战斗——`CharacterAnimator` 的 `front` / `back` 两张脸——与基建 `VCharacter`，`UICharSpineHolder.SpineType` 也只有 `BATTLE` / `BUILDING`），本可以排一组按钮；但敌人页的「敌人模型」也是这个 Widget，一套骨骼可以装几十个 skin（自走车有 31 个），个数不多的名字也可能长（「0~1塑能基质」「7+塑能基质」……），一组按钮在窄列 / 手机上会撑出正文列。按个数切（多于 5 个收下拉）挡不住后一种，按宽度切得用脚本量按钮组排开多宽（容器查询只知道容器多宽、不知道内容多宽），**所以一律下拉**。换时装 / 模型时沿用同名动作（没有就回到待机），速度、循环、朝向、背景不变。
-- **舞台**：正方形，边长随正文列宽、最大 560（动作列表吃掉剩下的宽度，高度跟舞台齐），按设备像素比出图。舞台就是**取景框** = 导出的画幅：框边长 1000 骨骼单位，同现网 1000×1000 画布的那把尺（贴图差不多 1 : 1，各时装 / 模型大小可比），缩放读数的 100% 就是它；放大、手机横屏时舞台不是正方形，把框画出来、框外压暗（提示里写「框内为导出画面预览」）。载入、换动作后自动取景——脚底原点落在框里横向正中、纵向 80% 处；当前动作（连同一招的另几段，连播换段时不跳）全程的包围盒只算看得见的附件（有的特效平时 alpha = 0 挂在老远），在这把尺下出框就先平移，平移也装不下才缩小；拖过 / 缩放过就不再替人取景，双击复位才回去。脚下一枚落脚点（游戏里战斗 / 基建小人脚下都有一枚 `Shadow`）。底色没手动选过就跟页面：Arknights 皮肤白天浅色、夜间深色（看令牌解析出来的 `color-scheme`，clientpref 类 / `data-theme` / 跟随系统几种开法都认，切了不用刷新），别的皮肤固定浅色；右下角四格换：深 / 浅 / 透明 / 自定义，选过就不再跟。「自定义」是自己画的取色面板（外框 [`.ak-popover`](/components/tooltip)，里面是饱和度 / 明度平面 + 色相条 + 十六进制 + 8 个预设，预设里有绿幕 / 品红，导出 WebM 后好抠像），不用 `<input type="color">`——那个弹的是浏览器 / 系统自己的取色面板（Chrome 的小窗、macOS 的系统色板、Windows 的对话框），各家长得不一样。右上角四个工具：翻转朝向（游戏的 `faceSign`）、网格线（默认关，脚底那条地面线跟着一起开关）、复位视图、放大（整块铺满视口，Esc 退出；支持 Popover API 的浏览器提进顶层——Vector 的 `#bodyContent` 是 `z-index: 0` 的层叠上下文，里面的 fixed 再高也盖不过侧栏和「TOP」按钮，进不了顶层的旧浏览器放大期间把这两样藏起来）。
-  - **拖拽平移；缩放要按住 Ctrl / ⌘ 再滚轮**（触控板捏合、双指捏合同效）。现网在画布上直接吃掉滚轮，长页面滚到这里会被卡住；这里不按 Ctrl 的滚轮照常滚页面。放大模式里滚轮直接缩放。手机上竖向滑动留给页面，放大后才整块接管。
-  - 键盘（舞台获得焦点后）：空格 播放 / 暂停，← → 逐帧，F 翻转，G 网格线，0 复位；导出中不接（遮罩只挡得住指针）。
-  - 只在播放中且舞台在视口内时才逐帧重绘。
-- **动作列表**：一行一个动作，点了就播——游戏自己的时装预览（`ui/skinselect/skin_preview_panel`）底部也是一排直达按钮（`btn_play_enter` / `btn_play_special` / `btn_play_interact`），不是下拉。
-  - 行里的字能选中复制（动作名拿去写 wikitext）：行不是 `<button>`（按钮里的字拖不出选区），是 `role="button"` 的 `div`，Enter / 空格照样播；拖选、双击选词时不当作点了这一行。
-  - 超过 8 个时按 入场 / 待机 / 攻击 / 技能 / 其它 分组；组内把一招的几段按出招顺序排（`Skill_2_Begin` → `Skill_2_Loop` → `Skill_2_End`，段名同游戏的 `BEGIN_ANIM_KEY` / `END_ANIM_KEY`），骨骼文件里是字母序。
-  - 只给游戏代码里有名有姓的键加中文注：战斗 `AnimationConsts` 的 Idle / Die / Stun / Default…，基建 `VCharacter` 状态机的 Relax / Move / Interact / Sit / Sleep / Special。`Skill_2_Loop` 这类各干员自取的名字不猜。
-  - 每行右边是帧数（30 帧 / 秒，游戏的逻辑帧）；带黄色菱形的数字 = 这个动作里 `OnAttack` 事件的个数，即判定次数（陈的「赤霄·绝影」是 11）；悬停这个数字（或键盘聚焦到这一行）出 [`.ak-tooltip`](/components/tooltip) 列出是第几帧——不放在整行的 `title` 里（浏览器原生提示，要在行上停一会儿才出，也看不出该停在哪）。列表是滚动容器，CSS 版 `data-ak-tip` 会被裁掉，所以同干员一览的术语提示，按视口定位。现网藏在 ⓘ 气泡里的「模型动画数据」表就是这一列，不再另设。
-  - 默认播待机（战斗 `Idle`、基建 `Relax`）；现网默认播字母序第一个动作（多半是 `Attack`）。「循环」默认关，同现网：播一遍停在最后一帧。
-- **时间轴 + 播放条**：时间轴可拖、吸附到整帧，右边读数「当前帧 / 总帧数 · 秒」；**骨骼数据里的事件帧标在轴上**——`OnAttack`（攻击判定）是黄色菱形，其余（`OnStart` / `OnPlayAudio` / `OnAttackFinished`）是细竖线，悬停看帧号；播放头扫过判定帧时舞台左上角闪一下。前摇几帧、第几帧出伤害，不用再数。
-  - 播放 / 暂停、上一帧 / 下一帧；「循环」；「连播」= 播完一段接同一招的下一段，最后一段播完回到第一段；速度 ×0.1–×2。对应游戏 UI 小人的三种播法 `PlayAnimOption.LOOP` / `PLAY_ONCE` / `STOP`（定格在某一帧，`framePercent`）。
-  - 导出：都只出取景框。PNG（当前帧）与 WebM（当前动作播一遍）1000 × 1000；GIF 500 × 500 与 GIF 2x 1000 × 1000（文件约为 GIF 的 3 倍），当前动作按所选速度，「循环」开着就一直循环、关了播一遍停在最后一帧。按钮的提示只写尺寸。背景选了颜色就带上，选透明就是透明底。
-  - GIF 不录屏：逐帧把动作画进取景框、读回像素再编码，所有帧共用一套 256 色（均匀挑几帧求，比逐帧求快、前后帧不闪）；帧时长以厘秒计，按累计时刻取整（30 帧 / 秒排成 3 4 3…，总时长不漂），快到一帧不足 2 厘秒就隔帧取。导出中遮罩上有进度，导完回到导出前那一帧。透明底的 GIF 只有全透明 / 不透明两档（alpha 过半算不透明），边缘有锯齿、半透明的光效会变实或消失——背景选了透明时导出按钮下面出一行警示色的提示，照样能导。
-- **未载入**：只有一个「载入模型」按钮（同旧版）——运行时与模型都等点了再取，同现网；载入失败在按钮旁边一行红字。
+### 选择条
 
-实现上的一处不同：现网用 `AnimationState` 推进时间，循环靠每圈重新入队来绕开多圈累加的旋转问题；这里每帧从初始姿态起把动作在 `t` 时刻的姿态直接套上（`Animation.apply` + `MixBlend.setup`），同一个 `t` 永远是同一个姿态，所以能拖、能逐帧、能倒退，也没有累加问题。运行时里 prts-widgets 的修补（旋转 ±180° 处的 `Math.fround`）在 `RotateTimeline` 里，这条路径照样经过。
+- 左侧为时装[筛选芯片](/components/chip)，紧随其后为模型[下拉选择](/components/select)（干员固定顺序为正面 / 背面 / 基建，宽度随最长选项自适应，窄屏自动整栏换行）。
+- 统一采用下拉而非按钮组，是因为同一小工具也服务于敌人页——部分敌人拥有数十套模型（如自走车 31 个）或较长名称，按钮组极易在窄列和移动端撑破版面。
+- 切换时装或模型时自动沿用同名动作（无同名则回到待机），且保持当前速度、循环、朝向与背景不变。
 
-## 皮肤与页面的分工
+### 舞台与视图控制
 
-**皮肤这半**：无——干员页不需要皮肤层的特殊处理，标题 / 目录 / 动作簇照常（目录自动收 19 个 h2 + 技能 / 模组的 h3）。
+- **取景框与自动取景**：正方形画布随正文列宽自适应（最大 560px，按设备像素比渲染），边长对应 1000 骨骼单位（100% 缩放即 1:1 对应现网 1000×1000 导出画幅）。全屏放大或横屏非正方形时明确标出导出取景框并压暗框外。
+  - 载入或切换动作时自动将脚底置于水平正中、纵向 80% 处，并按当前动作（含同招式连段）可见附件的包围盒自动平移或缩放防裁切；手动拖拽或缩放后停止自动取景，双击画布可复位。
+- **防滚动劫持交互**：鼠标拖拽平移；**按住 Ctrl / ⌘ 加滚轮缩放**（触控板与双指捏合同效），普通滚轮留给页面正常滚动，解决现网滚到模型区页面被卡死的问题。全屏放大后滚轮直接缩放；移动端同样在放大后接管手势，常态下保留竖向页面滚动。
+- **背景与取色面板**：未手动指定时自动跟随页面主题切换深浅（实时感知 `color-scheme`，切换主题无需刷新；非 Arknights 皮肤默认浅色）。右下角可切换深 / 浅 / 透明 / 自定义；自定义采用基于 [`.ak-popover`](/components/tooltip) 的内置取色面板（含饱和度/明度平面、色相条、十六进制输入及绿幕/品红等 8 个预设），避免原生 `<input type="color">` 在不同系统外观不一致。
+- **右上角工具与快捷键**：提供翻转朝向、网格线（联动地面基准线）、复位视图与全屏放大四个工具。放大模式优先通过 Popover API 提升至顶层（不支持的旧浏览器自动临时隐藏旧皮肤侧栏与回顶按钮），按 `Esc` 退出。
+  - 舞台聚焦后的键盘快捷键：`空格` 播放 / 暂停、`←` `→` 逐帧步进、`F` 翻转、`G` 网格线、`0` 复位（导出期间禁用）。
+  - 仅在播放中且舞台处于视口内时执行逐帧重绘，降低后台开销。
 
-**页面这半**：`.op-*` 的几条排布规则归各模板的 TemplateStyles（`Template:异格干员/styles.css`、`Template:属性/styles.css`、`Template:人员档案/styles.css`、语音记录的），样例页把它们合在页面的一个 `<style>` 里（`.sv-*` 是 SpineViewer 这个 Widget 自己的样式表，也合在里面）；属性计算器 / 语音语种切换与播放的脚本，生产环境分别是 `Widget:PropertyCalc`、VoiceTable——样例页脚本只是演示这些交互在新结构上怎么接（语音记录的播放钮走的是与现网同一套 torappu.prts.wiki 音频地址）；舞台的交互就是现网 charinfo JS 本身，样例页只算一个 zoom 系数。
+### 动作列表
+
+- 排列在舞台右侧并与舞台等高，点击即播；默认播放待机动作（战斗 `Idle` / 基建 `Relax`），循环默认关闭（播完停在尾帧）。
+- 每行使用 `role="button"` 的 `<div>` 而非 `<button>`，支持鼠标拖选复制动作名称以便编写 Wikitext，拖选或双击选词不会误触发播放。
+- 动作超过 8 个时按「入场 / 待机 / 攻击 / 技能 / 其它」分组，组内将同一招式的 `Begin → Loop → End` 按出招顺序排列；仅对游戏代码里明确命名的标准动作附中文注释，不对干员自取的技能名做猜测。
+- 行尾标出逻辑帧数（30 帧 / 秒）；包含攻击判定（`OnAttack`）的动作额外以黄色菱形标出判定次数，悬停或聚焦该数字通过视口定位的 [`.ak-tooltip`](/components/tooltip) 列出具体判定帧号（替代现网藏在信息气泡中的「模型动画数据」表）。
+
+### 时间轴与导出
+
+- **事件帧可视化**：时间轴支持拖拽并吸附至整帧，右侧显示「当前帧 / 总帧数 · 秒」。骨骼数据中的事件直接标在时间轴上：`OnAttack` 显示为黄色菱形，其余事件（`OnStart`、`OnPlayAudio`、`OnAttackFinished`）显示为细竖线，悬停可查帧号；播放头扫过攻击判定帧时，舞台左上角同步闪光提示，无需人工逐帧数前摇。
+- **播放控制**：支持播放 / 暂停、上一帧 / 下一帧、循环、连播（自动续播同一招式的下一段，末段播完回到首段）以及 `×0.1`–`×2` 变速。
+- **多格式导出**：所有导出均只截取取景框范围，保留当前背景、速度与循环设置：
+  - **PNG**：当前帧，1000 × 1000；
+  - **WebM**：当前动作播一遍，1000 × 1000；
+  - **GIF / GIF 2x**：500 × 500 与 1000 × 1000（后者体积约 3 倍）。
+- **GIF 透明底提示**：GIF 格式仅支持 1 位透明度（全透明或不透明，半透明光效边缘会出现锯齿或消失）。当背景选择「透明」时，导出按钮下方会显示一行警示说明，但仍允许用户导出。
+
+::: details SpineViewer 运行时快照与实现细节
+- **本地快照**：Spine 运行时快照位于 `preview/vendor/spine/`（`node scripts/fetch-spine.ts`）；GIF 编码库 `gifenc` 快照位于 `preview/vendor/gifenc/`（`node scripts/fetch-gifenc.ts`，点击导出时才按需加载）。
+- **无状态姿态采样**：不同于现网通过 `AnimationState` 推进时间，本实现每帧从初始姿态起直接套用 `t` 时刻姿态（`Animation.apply` + `MixBlend.setup`）。同一时刻姿态恒定，支持任意拖拽、逐帧倒退，且彻底避免多圈循环的旋转累加问题（同时保留 `RotateTimeline` 在 ±180° 处的 `Math.fround` 修补）。
+- **GIF 逐帧编码**：采用逐帧绘制并读回像素的方式编码而非录屏，均匀采样关键帧生成全片共用的 256 色调色板以防闪烁；帧延迟以厘秒累计取整（30fps 对应 `3, 4, 3…` 保证总时长不漂移），高速播放时若单帧不足 2 厘秒则自动隔帧采样。导出期间显示遮罩进度，完成后恢复至导出前的帧。
+- **游戏概念对照**：
+  - 模型类型：正面/背面/基建对应 `CharacterAnimator` 的 `front`/`back` 与基建 `VCharacter`（`UICharSpineHolder.SpineType` 仅含 `BATTLE` / `BUILDING`）。
+  - 动作与播放：动作中文注来自战斗 `AnimationConsts` 与基建 `VCharacter` 状态机，连段排序参考 `BEGIN_ANIM_KEY` / `END_ANIM_KEY`；朝向对应 `faceSign`，脚底落脚点对应 `Shadow`；三种播法对应 `PlayAnimOption.LOOP` / `PLAY_ONCE` / `STOP`。
+:::
