@@ -27,4 +27,5 @@
 .ak-talent-table.is-calc .ak-talent-table__legend { display: table-row; }
 .ak-talent-table__legend > td { font-size: var(--ak-fs-xs); color: var(--ak-fg-muted); background: var(--ak-bg-surface-2); }
 .ak-talent-table__legend > td > span { display: inline-flex; align-items: center; margin-right: 14px; white-space: nowrap; }
+.ak-talent-table__legend small { font-size: inherit; }   /* 图例行本身已是 --ak-fs-xs（12px），括号备注不再按 <small> 缩到中文最小字号以下 */
 @media (max-width: 639px) { .ak-talent-table .name { width: 72px; } .ak-talent-table .cond { width: auto; white-space: normal; } .ak-talent-table__toggle { float: none; display: inline-flex; margin: 4px 12px 0 0; } }

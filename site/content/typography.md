@@ -52,7 +52,7 @@ h2 = 官网式标题：左侧 4px 青色色条 + 1px 细底线 + 底线上 96px 
 <hr>
 <p>普通分隔线之后。</p>
 <hr class="ak-hr-accent">
-<p>带短横条的分隔线之后。<small>small 是 14px</small></p>
+<p>带短横条的分隔线之后。<small>small 随父字号相对缩小</small></p>
 ```
 
 ## 列表

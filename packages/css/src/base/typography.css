@@ -10,7 +10,8 @@
 .mw-parser-output p:not(:where(.ak-not-prose, .ak-not-prose *)) { margin: 0 0 var(--ak-space-4); }
 .mw-parser-output p:last-child:not(:where(.ak-not-prose, .ak-not-prose *)) { margin-bottom: 0; }
 strong, b { font-weight: 700; }
-small, .ak-text-sm { font-size: var(--ak-fs-sm); }
+/* 不覆盖 <small>：保留浏览器默认的 font-size: smaller（与 MW 核心 / <big> 对称）；用固定 rem（--ak-fs-sm）会让小字容器里的 <small> 反而变大、大字号里骤缩 */
+.ak-text-sm { font-size: var(--ak-fs-sm); }
 .ak-text-xs { font-size: var(--ak-fs-xs); }
 .ak-muted { color: var(--ak-fg-muted); }
 
