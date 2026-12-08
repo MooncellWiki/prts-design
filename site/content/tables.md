@@ -57,7 +57,7 @@ PRTS 中的属性表和信息表经常将 `th` 竖排用作行头。皮肤会自
 
 给数值单元格加上 `td.num` 或在单元格内部使用 `.num` 后，数字会自动右对齐并启用等宽数字 `tabular-nums`，方便纵向对比数值。
 
-**表格中的数字一律使用正文字体。** 思源黑体的数字天然等宽，列对齐准确；而 Bender 展示字体的数字是比例宽度、字集不含 `tnum` 特性且在小字号下偏细，放进表格会参差不齐。即使把带 `.ak-num` 等展示类的数字放进表格，也会由 `arknights/table-numerals.css` 自动兜底回正文字体。详见[字体与排版 · Bender 字体的使用边界](/foundations/typography#bender-字体的使用边界)。
+**表格中的数字一律使用正文字体。** 思源黑体的数字天然等宽，方便逐列对齐。Bender 的等宽数字（`tnum`）适合 HUD 读数。它在 14px 及以下的常规字重下笔画偏细，斜杠 `0` 在密集表格中不易扫读。即使把带 `.ak-num` 等展示类的数字放进表格，也会由 `arknights/table-numerals.css` 自动兜底回正文字体。详见[字体与排版 · Bender 字体的使用边界](/foundations/typography#bender-字体的使用边界)。
 
 ## 修饰类与横向滚动
 

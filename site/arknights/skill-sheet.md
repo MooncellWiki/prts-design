@@ -26,7 +26,7 @@ component: skill-sheet
 
 ## 表格里的数字
 
-样式文件 `table-numerals.css`（在所有方舟组件之后加载）约定了一条全站统一规则：**数据表格里的数字一律使用正文字体，不使用 Bender 字体**。Bender 字体中的数字为比例宽度，字库子集不包含等宽数字特性（`tnum`），在小字号下也容易发虚，成列排版时难以对齐（详见[排版 · Bender 字体的使用边界](/foundations/typography#bender-字体的使用边界)）。
+样式文件 `table-numerals.css` 在所有方舟组件之后加载，确保**数据表格里的数字一律使用正文字体**。Bender 的等宽数字（`tnum`）适合独立的 HUD 读数。在密集的技能参数表中，Bender 在 14px 及以下常规字重下笔画偏细，斜杠 `0` 也不易扫读。详见[排版 · Bender 字体的使用边界](/foundations/typography#bender-字体的使用边界)。
 
 技能全等级表、[技能参数矩阵](/arknights/skill-matrix)、[天赋条件表](/arknights/talent-table)和键值表本身已经按正文字体设定。`table-numerals.css` 主要用于兜底处理放进 `td`、`th` 或键值表 `dd` 中的各类 HUD 小组件——例如 SP 芯片、精英化标签、道具数量角标和信赖值等——把它们的字体自动切回正文字体，同时保持原有的字重、字号与颜色。表格之外的面板级数字（如属性面板、统计数字、独立技能卡中的芯片）不受此规则影响。
 
