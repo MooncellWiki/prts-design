@@ -162,8 +162,10 @@ body .charimg-m { z-index: calc(var(--ak-z-modal) + 1); }   /* 手机版「查�
 .sv__mark--hit { position: absolute; top: 50%; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; box-shadow: 0 0 0 1.5px var(--ak-bg-surface-2); }
 .sv__seek { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; pointer-events: none; }   /* 只管键盘与读屏；指针由时间轴自己接（原生滑杆的滑块有半个身位的内缩，点不准帧） */
 .sv__timeline:has(.sv__seek:focus-visible) { outline: 2px solid var(--ak-focus); outline-offset: 2px; }
-.sv__frame { flex: none; min-width: 132px; text-align: right; font: 500 var(--ak-fs-xs)/1 var(--ak-font-label); color: var(--ak-fg-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.sv__frame { flex: none; text-align: right; font: 500 var(--ak-fs-xs)/1 var(--ak-font-label); color: var(--ak-fg-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .sv__frame b { font-size: var(--ak-fs-body); color: var(--ak-fg); }
+.sv__pad { color: var(--ak-fg-subtle); opacity: 0.45; }
+.sv__frame b .sv__pad { opacity: 0.42; }
 .sv__ctrl { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 8px 14px 10px; }
 .sv__ctrl > .ak-btn-group { flex: none; }
 .sv__ctrl .ak-select { width: auto; }
@@ -195,7 +197,7 @@ body .charimg-m { z-index: calc(var(--ak-z-modal) + 1); }   /* 手机版「查�
   .sv__hint { display: none; }
   .sv__timerow { flex-wrap: wrap; gap: 2px 14px; }
   .sv__timeline { flex-basis: 100%; }
-  .sv__frame { min-width: 0; margin-left: auto; }
+  .sv__frame { margin-left: auto; }
   .sv.is-max .sv__stage { flex: 1; min-height: 0; max-height: none; }
   .sv.is-max .sv__anims { max-height: 26vh; }
 }
@@ -1959,6 +1961,10 @@ document.addEventListener('click', (e) => {
     const defaultAnim = () => (['Idle', 'Relax', 'Default'].find(n => cur.anims.some(a => a.name === n)) || cur.anims[0].name);
 
     /* ── 画一帧 + 同步界面 ── */
+    const padReadout = (value, width) => {
+      if (value.length >= width) return value;
+      return `<span class="sv__pad" aria-hidden="true">${'0'.repeat(width - value.length)}</span>${value}`;
+    };
     const paint = () => {
       if (!cur) return;
       cur.skeleton.scaleX = st.flip ? -1 : 1;
@@ -1969,7 +1975,8 @@ document.addEventListener('click', (e) => {
       const f = Math.round(st.t * FPS);
       transport.style.setProperty('--sv-p', (anim.duration ? st.t / anim.duration * 100 : 0).toFixed(2) + '%');
       if (seek.value !== String(f)) seek.value = f;
-      frameOut.innerHTML = `<b>${f}</b> / ${anim.frames} F · ${st.t.toFixed(2)} / ${anim.duration.toFixed(2)} s`;
+      const frames = String(anim.frames), duration = anim.duration.toFixed(2);
+      frameOut.innerHTML = `<b>${padReadout(String(f), frames.length)}</b> / ${frames} F · ${padReadout(st.t.toFixed(2), duration.length)} / ${duration} s`;
     };
     const flash = (from, to) => { if (anim.events.some(e => e.name === 'OnAttack' && e.time > from && e.time <= to)) { hit.classList.remove('is-on'); void hit.offsetWidth; hit.classList.add('is-on'); } };
     const tick = now => {

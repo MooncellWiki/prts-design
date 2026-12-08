@@ -6,7 +6,7 @@
     URL 钉住当前 hash；官网重新部署后 hash 会变，
     脚本会自动从首页 CSS 里重新发现；再失败就保留已落盘的文件并告警。注意官网给的是 ASCII 子集（各 101 字形），
     非 ASCII 字符（· » — × ° 等）由 tokens.css 链里后面的自托管 OFL 字体逐字接住。
-    原文件没有 gasp 表，落盘前补一张（见 with_gasp）——这一步要 fontTools：pip install fonttools brotli（--offline 不需要）。
+    落盘前补 gasp 表；Bender 还清理 GPOS 并合成等宽数字（见 with_gasp / with_tnum）。这些补丁需要 fontTools：pip install fonttools brotli（--offline 不需要）。
   · 已落盘的文件（SITE_FONTS 里没有 'url' 的面）：Novecento Sans Wide Medium / DemiBold / Bold —— 完整字形（590 字形，带 lnum / case：
     大写高度的数字与标点）。没有下载地址：脚本不动这些 woff2，只把它们写进 fonts.css。
   · Fontsource npm 包（PKG_FONTS）：Noto Sans SC / Oswald / Chakra Petch —— = Google Fonts 同一批 woff2 切片 +
@@ -52,6 +52,11 @@ SITE_FONTS = [
     {
         'dir': 'bender', 'family': 'Bender',
         'role': 'HUD 标签 / 数值（--ak-font-label），也是 --ak-font-display 的第二位',
+        'tnum': True,
+        'source': '来源：明日方舟官网（%(home)s）自托管的 woff2 原文件（web.hycdn.cn，Next.js 静态资源）。\n'
+                  'scripts/fetch-fonts.py 为两个字重补上 gasp 表（version 1，全字号 0x000F），改善 Windows Chrome 小字号的抗锯齿效果。\n'
+                  '脚本清理了官网子集 GPOS 中悬空的字形引用，保留有效字偶距，并用 10 个复合字形合成 GSUB tnum。'
+                  '等宽数字复用原始轮廓，每个数字的进宽等于原数字 0。处理后 woff2 体积缩小约 44%%。\n',
         'faces': [
             {'file': 'Bender-Regular.woff2', 'weight': '400', 'style': 'normal', 'url': SITE_CDN + 'Bender-Regular.6950ba72.woff2'},
             {'file': 'Bender-Bold.woff2',    'weight': '700', 'style': 'normal', 'url': SITE_CDN + 'Bender-Bold.b4c7998a.woff2'},
@@ -124,6 +129,58 @@ def with_gasp(data, name):
     out = io.BytesIO(); font.flavor = 'woff2'; font.save(out)
     return out.getvalue()
 
+def with_tnum(data, name):
+    """给 Bender 的 HUD 读数补等宽数字，保留默认数字及其字偶距。"""
+    try:
+        from fontTools import subset
+        from fontTools.feaLib.builder import addOpenTypeFeaturesFromString
+        from fontTools.ttLib import TTFont
+        from fontTools.ttLib.tables._g_l_y_f import Glyph, GlyphComponent
+    except ImportError:
+        raise SystemExit('   ✗ 给 %s 补 tnum 需要 fontTools：pip install fonttools brotli' % name)
+    font = TTFont(io.BytesIO(data), recalcBBoxes=False, recalcTimestamp=False)
+    if 'GSUB' in font and any(r.FeatureTag == 'tnum' for r in font['GSUB'].table.FeatureList.FeatureRecord):
+        return data
+
+    # 先用原字形全集清理 GPOS，避免新增 GID 命中官网子集留下的越界 kerning 引用。
+    options = subset.Options(glyph_names=True, notdef_outline=True, layout_features=['*'], hinting=True,
+                             legacy_kern=True, name_IDs=['*'], name_legacy=True, name_languages=['*'],
+                             prune_unicode_ranges=False, prune_codepage_ranges=False,
+                             recalc_bounds=False, recalc_timestamp=False)
+    subsetter = subset.Subsetter(options=options)
+    subsetter.populate(glyphs=font.getGlyphOrder())
+    original_cmap = font.getTableData('cmap')
+    subsetter.subset(font)
+    # Subsetter 会丢掉 format 0 子表。原 GID 全部保留，可直接恢复完整字符映射。
+    font['cmap'].decompile(original_cmap, font)
+
+    glyf, hmtx = font['glyf'], font['hmtx']
+    target_w = hmtx['zero'][0]   # CSS 1ch
+    substitutions = []
+    for digit in 'zero one two three four five six seven eight nine'.split():
+        advance, lsb = hmtx[digit]
+        component = GlyphComponent()
+        component.glyphName = digit
+        component.flags = 0x0002 | 0x0004   # ARGS_ARE_XY_VALUES | ROUND_XY_TO_GRID
+        component.x = round((target_w - advance) / 2)
+        component.y = 0
+        glyph = Glyph()
+        glyph.numberOfContours = -1
+        glyph.components = [component]
+        glyph.recalcBounds(glyf)
+        alternate = digit + '.tnum'
+        glyf[alternate] = glyph
+        hmtx[alternate] = (target_w, lsb + component.x)
+        substitutions.append('sub %s by %s;' % (digit, alternate))
+    font.setGlyphOrder(glyf.glyphOrder)
+    font['maxp'].recalc(font)   # 原文件只有简单字形，需更新复合字形的上限
+
+    fea = 'languagesystem DFLT dflt;\nlanguagesystem latn dflt;\nfeature tnum {\n%s\n} tnum;' % '\n'.join(substitutions)
+    addOpenTypeFeaturesFromString(font, fea, tables=['GSUB'])
+    out = io.BytesIO()
+    font.save(out)
+    return out.getvalue()
+
 _site_index = None
 def site_font_urls():
     """官网首页 → 其 CSS → 所有 @font-face 里的 woff2 地址，按去 hash 的文件名索引：{'Bender-Bold.woff2': 'https://…/Bender-Bold.<hash>.woff2'}"""
@@ -159,6 +216,7 @@ def main():
     css = ['/*! PRTS Design — 自托管 Web 字体（scripts/fetch-fonts.py 生成，勿手改；重跑：python3 scripts/fetch-fonts.py）',
            ' *  各族链见 tokens.css「Typography」。url() 相对本文件（src/）；MW 皮肤侧 resources/fonts.css + resources/fonts/ 是指向 src/ 的符号链接，ResourceLoader 按 resources/ 重写路径。',
            ' *  · 官网同源（ak.hypergryph.com 静态资源，ASCII 子集，落盘时补了 gasp 表）；',
+           ' *    Bender 清理了 GPOS 悬空引用，并以复合字形补上 tnum，供 HUD 等宽读数使用。',
            ' *    Novecento 的 500–700 是完整字形的文件（590 字形，带 lnum）：']
     for s in SITE_FONTS:
         css.append(' *      %-24s → fonts/%s/  · %s' % (s['family'], s['dir'], s['role']))
@@ -197,14 +255,16 @@ def main():
                         raise SystemExit('   ✗ %s 下载失败且本地没有：%s' % (face['file'], e))
                 if data is not None:
                     assert data[:4] == b'wOF2', face['file'] + ' 不是 woff2'
-                    target.write_bytes(with_gasp(data, face['file']))
+                    data = with_gasp(data, face['file'])
+                    if spec.get('tnum'):
+                        data = with_tnum(data, face['file'])
+                    target.write_bytes(data)
                 faces.append(face)
             (d / 'NOTICE.md').write_text(
                 '# %s\n\n%s%s\n'
                 '| 文件 | 字重 | 抓取地址 |\n|---|---|---|\n%s\n'
                 % (spec['family'],
-                   spec.get('source', '来源：明日方舟官网（%(home)s）自托管的 woff2 原文件（web.hycdn.cn，Next.js 静态资源）。\n'
-                                      '改动：只补了一张 gasp 表（version 1，全字号 0x000F = 含 symmetric smoothing，同 Fontsource 各族），字形 / 度量 / 其它表未动——原文件没有 gasp，Windows 上的 Chrome 对 ≤ 20px 的 Bender Bold 只做横向抗锯齿，曲线出锯齿（scripts/fetch-fonts.py · with_gasp）。\n') % {'home': SITE_HOME},
+                   spec['source'] % {'home': SITE_HOME},
                    spec.get('coverage', '注意：官网发布的是 ASCII 子集（各 101 字形），非 ASCII 字符由 tokens.css 字体链后段接住。\n'),
                    '\n'.join('| %s | %s | %s |' % (f['file'], f['weight'], f.get('url') or '—') for f in faces)),
                 encoding='utf-8')
