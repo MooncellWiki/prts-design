@@ -137,6 +137,7 @@ const sidebar: DefaultTheme.Sidebar = {
         { text: "道具一览", link: "/patterns/items" },
         { text: "后勤技能一览", link: "/patterns/riic" },
         { text: "公招计算器", link: "/patterns/recruit" },
+        { text: "剧情页（剧情导航）", link: "/patterns/story" },
         { text: "资源库（ak-asset-storage）", link: "/patterns/asset-storage" },
       ],
     },
