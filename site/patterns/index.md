@@ -20,5 +20,5 @@
 | [公招计算](/patterns/recruit) | 设计稿 | 重构现网 `HrCalculator`：按游戏实际规则限制至多 3 标签组合，以 9:00 为基准按保底星级分层，默认展示保底速查 |
 | [资源库 ak-asset-storage](/patterns/asset-storage) | 设计稿 | 站外工具 `torappu.prts.wiki` 前端设计稿：采用独立骨架 `app-skeleton.html`，含版本 / 变更 / 清单 / 文件 / 剧情资源五页及搜索、状态样例 |
 | 关卡页 | 规划 | 组合[关卡](/arknights/stage) `.ak-stage` 头部、地图、[敌人](/arknights/enemy) `.ak-enemy` 列表与掉落 `.ak-item-list` |
-| 剧情页 | 规划 | 组合[剧情对话](/arknights/dialogue) `.ak-dialogue`、剧情分段与剧透遮罩 `.ak-redacted` |
+| [剧情页（剧情导航）](/patterns/story) | 设计稿 | 将现网 <code v-pre>{{剧情导航}}</code>（510KB / 3,556 链）重构为双栏档案索引，桌面定高分栏、手机端章节条横向滚动，并合并「行动前 / 行动后」条目 |
 | 特殊页 / 编辑页 | 规划 | OOUI 与 Codex 样式桥接变量配合 `.ak-body--flat`（见[特殊页面](/content/special-pages)） |
