@@ -46,4 +46,4 @@ title: 剧情页（剧情导航）
 | 维基蓝行内样式表头（`#4e94d4`） | [`.ak-panel__head`](/components/panel) 同源 4px 青色条 | 自动适配档案浅色 / 终端深色双主题 |
 | 默认展开「主线剧情一览」 | 自动定位到当前所在章节并高亮「正在阅读」 | 附「继续下一节」直达与底栏「回到当前所在」 |
 | 平铺 `行动前 · 行动后` 文本链 | 同关卡合并行 + [`.ak-btn--xs`](/components/button/) 双钮 | 条目密度减半，扫读更清晰 |
-| 无检索能力 | [`.ak-seg`](/components/seg) + [`.ak-search`](/components/form) | 支持跨 118 章 / 1,775 节实时筛选 |
+| 无检索能力 | `.ak-seg` + [`.ak-search`](/components/search) | 支持跨 118 章 / 1,775 节实时筛选 |
