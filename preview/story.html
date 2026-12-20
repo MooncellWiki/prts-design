@@ -11,16 +11,6 @@
 <link rel="stylesheet" href="../src/chrome/demo-theme.css">   <!-- 活动主题示例（html.ak-theme-demo 时生效）：只覆盖令牌 §2d 的接口变量 -->
 <script src="vendor/story/data.js"></script>   <!-- 现网 模板:剧情导航 快照（118 组 / 1,775 节剧情）；生产环境 = Widget 读取站点剧情索引 JSON -->
 <style>
-/* ═══════════════════════════════════════════════════════════════════════════
-   剧情页 · 剧情导航 — 现网 模板:剧情导航（主线 436 链 + 活动 1,341 链，外加重复的 nodesktop 表格，
-   单页输出约 510KB HTML / 3,556 个链接，且默认整屏展开「主线剧情一览」淹没当前支线上下文）的重新设计。
-   这里采用「情报终端双栏索引」：
-   - 顶栏：面板标题 + 分类分段开关（.ak-seg）+ 实时筛选框（.ak-search）；
-   - 桌面端（≥768px）：左侧定宽章节目录轨（自动定位当前章节）+ 右侧选中章节节点清单（行动前 / 行动后合并成同关双钮）；
-   - 手机端（≤767px）：窄屏分类开关分两行、左侧章节目录轨切换为横向滑动卡条（顶部主色条标示选中）、下方节点清单随页面自然流式展开，避免嵌套竖向滚动条。
-   样式完全使用 PRTS Design 令牌与通用组件；专属布局类前缀 .sn-*（story-nav），根节点挂 .ak-not-prose 隔离正文排版。
-   ═══════════════════════════════════════════════════════════════════════════ */
-
 /* ── 0. 页面级：无目录页补丁（同 riic.html / items.html）── */
 .ak-local-nav__toc { display: none; }
 @media (max-width: 639px) { .ak-body { padding-left: var(--ak-space-3); padding-right: var(--ak-space-3); } }
@@ -37,27 +27,29 @@
   .sp-stub__grid { grid-template-columns: minmax(0, 1fr); }
 }
 
-/* ── 2. 剧情档案索引（.sn）── */
-.sn { box-sizing: border-box; margin: var(--ak-space-4) 0 0; border: 1px solid var(--ak-border); background: var(--ak-bg-surface); }
+/* 剧情导航 */
+.sn { container-type: inline-size; }
 .sn *, .sn *::before, .sn *::after { box-sizing: border-box; }
-
-/* 顶栏：标题 + 分类分段开关 + 搜索框 */
 .sn-head {
-  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--ak-space-2) var(--ak-space-3);
-  padding: var(--ak-space-2) var(--ak-space-3);
-  background: var(--ak-bg-surface-2);
-  border: 0 solid var(--ak-border); border-width: 0 0 1px var(--ak-bar-w);
-  border-image: linear-gradient(to right, var(--ak-accent) 4px, var(--ak-border) 4px) 0 0 1 4;
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(160px, 220px);
+  gap: var(--ak-space-2) var(--ak-space-3); padding-block: var(--ak-space-2);
 }
-.sn-head__lead { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ak-space-2) var(--ak-space-3); min-width: 0; flex: 1 1 auto; }
-.sn-head__title { display: inline-flex; align-items: baseline; gap: var(--ak-space-2); margin: 0; font-size: var(--ak-fs-sm); font-weight: 800; color: var(--ak-fg); white-space: nowrap; }
-.sn-head__en { font-family: var(--ak-font-display); font-weight: 700; font-size: var(--ak-fs-xs); letter-spacing: var(--ak-tracking-caps); text-transform: uppercase; color: var(--ak-fg-muted); }
+.sn mark { background: var(--ak-mark-bg); color: inherit; }
 
 /* 分类分段条：极窄容器或大字号下允许框内横滚 */
 .sn-cats { display: block; min-width: 0; max-width: 100%; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
 .sn-cats::-webkit-scrollbar { display: none; }
 .sn-cats .ak-seg { max-width: none; width: max-content; background: var(--ak-bg-surface); }
-@media (max-width: 599px) {
+@container (max-width: 860px) {
+  .sn-head { grid-template-columns: minmax(0, 1fr) 170px; }
+  .sn-cats .ak-seg > button { padding-inline: 6px; }
+}
+@container (max-width: 670px) {
+  .sn-head { grid-template-columns: minmax(0, 1fr); }
+  .sn-cats .ak-seg { display: flex; width: 100%; }
+  .sn-cats .ak-seg > button { flex: 1 0 auto; }
+}
+@container (max-width: 520px) {
   .sn-cats .ak-seg { display: grid; grid-template-columns: repeat(4, minmax(max-content, 1fr)); width: 100%; min-width: min-content; }
   .sn-cats .ak-seg > button { height: 36px; padding: 0 4px; }
   .sn-cats .ak-seg > button:nth-child(5) { border-left: 0; }
@@ -65,8 +57,11 @@
 }
 
 /* 搜索框 */
-.sn-search { flex: 0 0 auto; width: 220px; max-width: 100%; }
-.sn-search .ak-input { padding-right: 28px; }
+.sn-search { min-width: 0; }
+.sn-search .ak-input:not(:placeholder-shown) { padding-right: 28px; }
+@container (max-width: 340px) {
+  .sn-head { padding-inline: var(--ak-space-2); }
+}
 .sn-search__clear {
   all: unset; box-sizing: border-box; position: absolute; right: 4px; top: 50%; transform: translateY(-50%);
   width: 22px; height: 22px; display: grid; place-items: center; cursor: pointer;
@@ -76,125 +71,86 @@
 .sn-search__clear:focus-visible { outline: 2px solid var(--ak-focus); outline-offset: -2px; }
 .sn-search__clear[hidden] { display: none; }
 
-/* 主体双栏容器 */
-.sn-grid { display: grid; grid-template-columns: 268px minmax(0, 1fr); }
-
-/* 左侧章节目录轨（桌面竖滚；position:relative 保证 offsetTop / offsetLeft 相对轨道自身计算） */
-.sn-rail {
-  position: relative; height: 468px; overflow-y: auto; overflow-x: hidden;
-  background: var(--ak-bg-surface-2); border-right: 1px solid var(--ak-border);
+/* 章节与关卡 */
+.sn-grid { display: grid; grid-template-columns: minmax(212px, 25%) minmax(0, 1fr); }
+.sn-rail, .sn-pane {
+  height: 504px; overflow-y: auto;
   scrollbar-color: var(--ak-scrollbar) transparent; scrollbar-width: thin;
 }
+.sn-rail { position: relative; background: var(--ak-bg-surface-2); border-right: 1px solid var(--ak-border); }
 .sn-chap {
   all: unset; box-sizing: border-box; width: 100%; cursor: pointer;
-  display: flex; align-items: center; justify-content: space-between; gap: var(--ak-space-2);
-  padding: 9px var(--ak-space-3);
-  border-bottom: 1px solid var(--ak-border-subtle);
-  border-left: 3px solid transparent;
-  color: var(--ak-fg-secondary);
-  transition: color var(--ak-dur-fast), border-color var(--ak-dur-fast);
+  display: flex; flex-direction: column; align-items: flex-start; gap: 2px;
+  padding: var(--ak-space-2) var(--ak-space-3);
+  border-bottom: 1px solid var(--ak-border-subtle); border-left: 3px solid transparent;
+  font-size: var(--ak-fs-sm); line-height: 1.4; color: var(--ak-fg-secondary);
 }
+.sn-chap__meta { display: flex; align-items: baseline; gap: 6px; font-size: var(--ak-fs-xs); font-weight: 400; color: var(--ak-fg-muted); }
 .sn-chap:hover { background: var(--ak-bg-hover); color: var(--ak-fg); }
-.sn-chap:focus-visible { outline: 2px solid var(--ak-focus); outline-offset: -2px; }
-.sn-chap[aria-selected="true"] { background: var(--ak-bg-surface); border-left-color: var(--ak-accent); color: var(--ak-fg); }
-.sn-chap__main { min-width: 0; flex: 1; }
-.sn-chap__meta { display: flex; align-items: center; gap: 6px; line-height: 1.2; }
-.sn-chap__code { font-family: var(--ak-font-label); font-variant-numeric: tabular-nums; font-size: var(--ak-fs-xs); font-weight: 700; letter-spacing: .04em; color: var(--ak-fg-muted); }
-.sn-chap[aria-selected="true"] .sn-chap__code { color: var(--ak-accent); }
-.sn-chap__cat { font-size: var(--ak-fs-xs); color: var(--ak-fg-subtle); white-space: nowrap; }
-.sn-chap__title { margin-top: 3px; font-size: var(--ak-fs-sm); font-weight: 600; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.sn-chap[aria-selected="true"] .sn-chap__title { font-weight: 700; }
-.sn-chap__count { flex: none; font-family: var(--ak-font-label); font-variant-numeric: tabular-nums; font-size: var(--ak-fs-xs); font-weight: 600; color: var(--ak-fg-muted); }
-
-/* 右侧节点面板 */
-.sn-pane {
-  height: 468px; overflow-y: auto; background: var(--ak-bg-surface);
-  scrollbar-color: var(--ak-scrollbar) transparent; scrollbar-width: thin;
+.sn-chap:focus-visible, .sn-ep:focus-visible { outline: 2px solid var(--ak-focus); outline-offset: -2px; }
+.sn-chap[aria-selected="true"] { background: var(--ak-bg-surface); border-left-color: var(--ak-accent); font-weight: 700; color: var(--ak-fg); }
+.sn-code {
+  flex: none; font-family: var(--ak-font-label); font-variant-numeric: tabular-nums;
+  font-size: var(--ak-fs-xs); font-weight: 700; letter-spacing: .03em; color: var(--ak-fg-muted);
 }
+.sn-chap[aria-selected="true"] .sn-code, .sn-ep.is-current .sn-code { color: var(--ak-accent); }
+
 .sn-pane__head {
   position: sticky; top: 0; z-index: 2;
-  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--ak-space-2) var(--ak-space-3);
+  display: flex; flex-wrap: wrap; align-items: center; gap: var(--ak-space-2) var(--ak-space-3);
   padding: var(--ak-space-3) var(--ak-space-4);
   background: var(--ak-bg-surface); border-bottom: 1px solid var(--ak-border);
 }
-.sn-pane__id { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ak-space-2); min-width: 0; }
+.sn-pane__id { display: flex; align-items: center; flex-wrap: wrap; gap: var(--ak-space-2); min-width: 0; }
 .sn-pane__name { margin: 0; font-size: var(--ak-fs-h4); font-weight: 800; line-height: 1.25; color: var(--ak-fg); }
 .sn-pane__sub { font-size: var(--ak-fs-xs); color: var(--ak-fg-muted); white-space: nowrap; }
-.sn-pane__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-.sn-pane__list { display: flex; flex-direction: column; gap: 5px; padding: var(--ak-space-3) var(--ak-space-4) var(--ak-space-4); }
+.sn-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-left: auto; }
+.sn-actions .ak-btn { padding-inline: var(--ak-space-2); }
 
-/* 单个关卡 / 节点行 */
 .sn-ep {
-  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px var(--ak-space-3);
-  padding: 7px 10px;
-  border: 1px solid var(--ak-border-subtle); background: var(--ak-bg-surface);
-  transition: border-color var(--ak-dur-fast);
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0 var(--ak-space-2);
+  min-height: 42px; padding: 3px var(--ak-space-4); font-size: var(--ak-fs-sm); line-height: 1.4; font-weight: 600;
 }
-.sn-ep:nth-child(even) { background: var(--ak-bg-surface-2); }
-.sn-ep:hover { border-color: var(--ak-border-strong); }
-.sn-ep.is-current { border-color: var(--ak-accent); background: var(--ak-accent-subtle); }
-.sn-ep__info { display: flex; align-items: baseline; gap: 10px; min-width: 0; flex: 1 1 180px; }
-.sn-ep__code { flex: none; min-width: 68px; font-family: var(--ak-font-label); font-variant-numeric: tabular-nums; font-size: var(--ak-fs-xs); font-weight: 700; letter-spacing: .03em; color: var(--ak-fg-muted); }
-.sn-ep.is-current .sn-ep__code { color: var(--ak-accent); }
-.sn-ep__name { font-size: var(--ak-fs-sm); font-weight: 600; color: var(--ak-fg); line-height: 1.4; word-break: break-word; }
-.sn-ep.is-current .sn-ep__name { font-weight: 800; }
-.sn-ep__parts { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; flex: none; }
-.sn-ep__link { --_bg: var(--ak-bg-surface); --_fg: var(--ak-link); --_bd: var(--ak-border-strong); }
-.sn-ep__link:hover { --_bg: var(--ak-accent-subtle); --_fg: var(--ak-accent); --_bd: var(--ak-accent); }
-.sn-ep__cur-dot { display: inline-block; width: 6px; height: 6px; background: var(--ak-accent); }
+.sn-ep + .sn-ep { border-top: 1px solid var(--ak-border-subtle); }
+.sn-ep:hover { background: var(--ak-bg-hover); }
+.sn-ep.is-current { background: var(--ak-accent-subtle); font-weight: 800; }
+.sn-ep__info { display: flex; align-items: baseline; flex: 1 1 120px; min-width: 0; gap: var(--ak-space-2); overflow-wrap: anywhere; }
+.sn-ep .sn-code { width: 5.5em; }
+.sn-ep__parts { display: flex; align-items: center; flex-wrap: wrap; margin-left: auto; }
+.sn-ep__parts > * + *::before { content: ""; position: absolute; left: 0; height: 1em; border-left: 1px solid var(--ak-border); }
+.sn-ep__parts .ak-btn--link { min-height: 34px; padding: 0 var(--ak-space-3); }
+a.sn-ep, a.sn-ep:visited { color: var(--ak-link); text-decoration: none; }
+a.sn-ep:hover .sn-ep__info { text-decoration: underline; }
+.sn-rail[hidden] + .sn-pane { grid-column: 1 / -1; }
+.sn-empty { display: grid; justify-items: center; align-content: center; min-height: 180px; height: 100%; color: var(--ak-fg-muted); }
 
-/* 搜索高亮 */
-.sn mark { background: var(--ak-mark-bg); color: inherit; padding: 0 2px; }
-
-/* 状态栏 */
-.sn-foot {
-  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--ak-space-2);
-  padding: 6px var(--ak-space-3);
-  border-top: 1px solid var(--ak-border); background: var(--ak-bg-surface-2);
-  font-size: var(--ak-fs-xs); color: var(--ak-fg-muted);
+@container (max-width: 480px) {
+  .sn-pane__id { flex-basis: 100%; }
+  .sn-pane__head { gap: 4px; }
+  .sn-actions .ak-btn { padding-inline: 6px; }
 }
-.sn-foot__locate { all: unset; cursor: pointer; color: var(--ak-link); font-weight: 600; }
-.sn-foot__locate[hidden] { display: none; }
-.sn-foot__locate:hover { text-decoration: underline; }
-.sn-foot__locate:focus-visible { outline: 2px solid var(--ak-focus); outline-offset: 2px; }
 
-/* ── 3. 窄屏适配（≤767px）：章节目录轨改为横向滚动，右侧节点随页面自然展开 ── */
+/* 手机端切成横向章节条，关卡随页面滚动 */
 @media (max-width: 767px) {
-  .sn-head { flex-direction: column; align-items: stretch; gap: var(--ak-space-2); }
-  .sn-head__lead { flex-direction: column; align-items: stretch; gap: var(--ak-space-2); width: 100%; }
-  .sn-cats { width: 100%; }
-  .sn-search { width: 100%; }
-
   .sn-grid { grid-template-columns: minmax(0, 1fr); }
-
-  /* 章节目录轨改为横向滑动条，每项一张等宽紧凑卡，顶缘 3px 主色条标示选中 */
-  .sn-rail {
-    display: flex; flex-direction: row; align-items: stretch;
-    height: auto; overflow-x: auto; overflow-y: hidden;
+  .sn-rail:not([hidden]) {
+    display: flex; height: auto; overflow-x: auto; overflow-y: hidden;
     border-right: 0; border-bottom: 1px solid var(--ak-border);
-    scroll-snap-type: x proximity; -webkit-overflow-scrolling: touch;
+    scroll-snap-type: x proximity;
   }
   .sn-chap {
-    flex: 0 0 auto; width: 168px;
-    flex-direction: column; align-items: flex-start; justify-content: space-between; gap: 4px;
-    padding: 8px 10px;
-    border-left: 0; border-bottom: 0;
-    border-right: 1px solid var(--ak-border-subtle);
-    border-top: 3px solid transparent;
-    scroll-snap-align: start;
+    flex: none; width: auto; border: 0; border-top: 3px solid transparent; scroll-snap-align: start;
   }
-  .sn-chap[aria-selected="true"] { border-left-color: transparent; border-top-color: var(--ak-accent); }
-  .sn-chap__main { width: 100%; }
-  .sn-chap__meta { justify-content: flex-start; gap: 6px; width: 100%; }
-  .sn-chap__count { font-size: var(--ak-fs-xs); }
-  .sn-chap__count::after { content: " 节"; font-family: var(--ak-font-body); font-weight: 400; color: var(--ak-fg-subtle); }
-
-  /* 节点清单取消内层固定高，避免手机双层竖滚打架 */
+  .sn-chap[aria-selected="true"] { border-top-color: var(--ak-accent); }
   .sn-pane { height: auto; overflow: visible; }
-  .sn-pane__head { position: static; padding: var(--ak-space-3); }
-  .sn-pane__list { padding: var(--ak-space-2) var(--ak-space-3) var(--ak-space-3); }
-  .sn-ep { padding: 8px 10px; }
-  .sn-ep__code { min-width: 0; }
+  .sn-pane__head { position: static; padding: var(--ak-space-2) var(--ak-space-3); }
+  .sn-ep { min-height: 44px; padding-inline: var(--ak-space-3); }
+  .sn-ep .sn-code { width: 4.5em; }
+  .sn-ep__parts .ak-btn--link { min-height: 38px; padding-inline: var(--ak-space-2); }
+  @container (max-width: 340px) {
+    .sn-ep { padding-inline: var(--ak-space-2); column-gap: 4px; }
+    .sn-ep__parts .ak-btn--link { padding-inline: 6px; }
+  }
 }
 </style>
 </head>
@@ -568,27 +524,23 @@
   </div>
 </section>
 
-<!-- 剧情档案索引（替代现网巨型 模板:剧情导航） -->
-<section class="sn ak-not-prose" id="story-nav" aria-label="剧情档案索引">
-  <div class="sn-head">
-    <div class="sn-head__lead">
-      <h2 class="sn-head__title"><span>剧情档案索引</span><span class="sn-head__en">Story Archive</span></h2>
-      <div class="sn-cats" role="region" aria-label="剧情分类">
-        <div class="ak-seg" id="sn-cat-seg">
-          <button type="button" data-cat="all" aria-pressed="true" class="is-active">全部</button>
-          <button type="button" data-cat="main" aria-pressed="false">主线</button>
-          <button type="button" data-cat="sidestory" aria-pressed="false">支线</button>
-          <button type="button" data-cat="vignette" aria-pressed="false">故事集</button>
-          <button type="button" data-cat="roguelike" aria-pressed="false">集成战略</button>
-          <button type="button" data-cat="sandbox" aria-pressed="false">生息演算</button>
-          <button type="button" data-cat="april" aria-pressed="false">四月辑录</button>
-          <button type="button" data-cat="special" aria-pressed="false">特殊剧情</button>
-        </div>
+<nav class="sn ak-panel ak-not-prose" id="story-nav" aria-label="剧情导航">
+  <div class="sn-head ak-panel__head">
+    <div class="sn-cats" role="region" aria-label="剧情分类">
+      <div class="ak-seg" id="sn-cat-seg">
+        <button type="button" data-cat="all" aria-pressed="true" class="is-active">全部</button>
+        <button type="button" data-cat="main" aria-pressed="false">主线</button>
+        <button type="button" data-cat="sidestory" aria-pressed="false">支线</button>
+        <button type="button" data-cat="vignette" aria-pressed="false">故事集</button>
+        <button type="button" data-cat="roguelike" aria-pressed="false">集成战略</button>
+        <button type="button" data-cat="sandbox" aria-pressed="false">生息演算</button>
+        <button type="button" data-cat="april" aria-pressed="false">四月辑录</button>
+        <button type="button" data-cat="special" aria-pressed="false">特殊剧情</button>
       </div>
     </div>
     <div class="ak-search sn-search">
       <svg class="ak-search__icon" aria-hidden="true"><use href="#i-search"/></svg>
-      <input type="text" class="ak-input ak-input--sm" id="sn-search" placeholder="筛选章节或关卡（如 TW-8）" aria-label="筛选章节或关卡" autocomplete="off">
+      <input type="text" class="ak-input ak-input--sm" id="sn-search" placeholder="章节或关卡" aria-label="筛选章节或关卡" autocomplete="off">
       <button type="button" class="sn-search__clear" id="sn-clear" aria-label="清空筛选" hidden>✕</button>
     </div>
   </div>
@@ -597,17 +549,12 @@
     <div class="sn-rail" id="sn-rail" role="tablist" aria-label="章节列表"></div>
     <div class="sn-pane" id="sn-pane" role="tabpanel" aria-live="polite"></div>
   </div>
-
-  <div class="sn-foot">
-    <span id="sn-stats"></span>
-    <button type="button" class="sn-foot__locate" id="sn-locate">回到当前所在：沃伦姆德的薄暮</button>
-  </div>
-</section>
+</nav>
 
 <noscript>
   <div class="ak-cbox ak-cbox--neutral" style="margin-top:var(--ak-space-3)">
     <span class="ak-cbox__icon"><svg class="ak-icon"><use href="#i-info"/></svg></span>
-    <div class="ak-cbox__body">剧情档案索引需要 JavaScript；无脚本环境可直接访问 <a href="https://prts.wiki/w/%E5%89%A7%E6%83%85%E4%B8%80%E8%A7%88">剧情一览</a>。</div>
+    <div class="ak-cbox__body">请启用 JavaScript 或访问 <a href="https://prts.wiki/w/%E5%89%A7%E6%83%85%E4%B8%80%E8%A7%88">剧情一览</a>。</div>
   </div>
 </noscript>
 
@@ -632,25 +579,21 @@
     });
   }
 
-  /* 剧情档案索引 */
+  /* 剧情导航 */
   const DATA = window.STORY_NAV_DATA || [];
   const rail = document.getElementById('sn-rail');
   const pane = document.getElementById('sn-pane');
   const seg = document.getElementById('sn-cat-seg');
   const searchInput = document.getElementById('sn-search');
   const clearBtn = document.getElementById('sn-clear');
-  const statsEl = document.getElementById('sn-stats');
-  const locateBtn = document.getElementById('sn-locate');
-
   const currentChapter = DATA.find(ch => ch.cur) || DATA[0];
+  const mobile = window.matchMedia('(max-width: 767px)');
   const state = {
     cat: 'all',
-    query: '',
     selectedId: currentChapter ? currentChapter.id : ''
   };
 
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const countEps = ch => ch.items.reduce((sum, it) => sum + it.p.length, 0);
   const wikiHref = slug => slug ? 'https://prts.wiki/w/' + encodeURI(slug) : '#';
 
   function highlight(text, q) {
@@ -660,179 +603,176 @@
     return esc(text.slice(0, idx)) + '<mark>' + esc(text.slice(idx, idx + q.length)) + '</mark>' + esc(text.slice(idx + q.length));
   }
 
-  function matchChapter(ch, q) {
-    if (!q) return true;
-    if (ch.title.toLowerCase().includes(q) || ch.code.toLowerCase().includes(q) || ch.catLabel.toLowerCase().includes(q)) return true;
-    return ch.items.some(it => (it.c + ' ' + it.n).toLowerCase().includes(q) || it.p.some(p => p.t.toLowerCase().includes(q)));
+  function matchesChapter(ch, q) {
+    return !q || [ch.title, ch.code, ch.catLabel].some(s => s.toLowerCase().includes(q));
   }
 
-  function getFiltered() {
-    const q = state.query.trim().toLowerCase();
-    return DATA.filter(ch => (state.cat === 'all' || ch.cat === state.cat) && matchChapter(ch, q));
+  function matchesEpisode(it, q) {
+    return (it.c + ' ' + it.n).toLowerCase().includes(q) || it.p.some(p => p.t.toLowerCase().includes(q));
   }
 
-  function findAdjacentInChapter(ch) {
-    const flat = [];
-    ch.items.forEach(it => it.p.forEach(p => flat.push(p)));
-    const idx = flat.findIndex(p => p.cur);
-    if (idx < 0) return { prev: null, next: null, idx: -1, total: flat.length };
-    return {
-      prev: idx > 0 ? flat[idx - 1] : null,
-      next: idx + 1 < flat.length ? flat[idx + 1] : null,
-      idx,
-      total: flat.length
-    };
+  const locate = '<button type="button" class="ak-btn ak-btn--sm ak-btn--ghost" id="sn-locate">回到当前</button>';
+  const chevron = '<svg class="ak-btn__icon" aria-hidden="true"><use href="#i-chevron-right"/></svg>';
+
+  function renderEpisode(it, q) {
+    const info = `<span class="sn-ep__info">
+      ${it.c ? `<span class="sn-code">${highlight(it.c, q)}</span>` : ''}
+      <span>${highlight(it.n, q)}</span>
+    </span>`;
+    const first = it.p[0];
+    if (it.p.length === 1 && first.l === '剧情') {
+      return first.cur
+        ? `<div class="sn-ep is-current ak-corner" aria-current="page">${info}</div>`
+        : `<a class="sn-ep" href="${wikiHref(first.s)}" target="_blank" rel="noopener">${info}${chevron}</a>`;
+    }
+    const current = it.p.some(p => p.cur);
+    return `<div class="sn-ep${current ? ' is-current ak-corner' : ''}">
+      ${info}
+      <div class="sn-ep__parts">
+        ${it.p.map(p => p.cur
+          ? `<span class="ak-btn ak-btn--xs ak-btn--contrast" aria-current="page">${esc(p.l)}</span>`
+          : `<a class="ak-btn ak-btn--xs ak-btn--link" href="${wikiHref(p.s)}" target="_blank" rel="noopener" aria-label="${esc(p.t)}">${esc(p.l)}</a>`
+        ).join('')}
+      </div>
+    </div>`;
   }
 
-  function scrollActiveIntoView(instant) {
-    const active = rail.querySelector('.sn-chap[aria-selected="true"]');
+  function renderActions(ch) {
+    if (!ch.cur) {
+      const first = ch.items[0]?.p[0];
+      return locate + (first?.s
+        ? `<a class="ak-btn ak-btn--sm ak-btn--outline" href="${wikiHref(first.s)}" target="_blank" rel="noopener">从头读${chevron}</a>`
+        : '');
+    }
+    const parts = ch.items.flatMap(it => it.p);
+    const idx = parts.findIndex(p => p.cur);
+    const prev = parts[idx - 1], next = parts[idx + 1];
+    return `${prev ? `<a class="ak-btn ak-btn--sm" href="${wikiHref(prev.s)}" target="_blank" rel="noopener" title="${esc(prev.t)}">上一节</a>` : ''}
+      ${next ? `<a class="ak-btn ak-btn--sm ak-btn--primary" href="${wikiHref(next.s)}" target="_blank" rel="noopener" title="${esc(next.t)}">继续下一节 · ${esc(next.t.split(' ')[0])} »</a>` : ''}`;
+  }
+
+  function positionRail() {
+    rail.setAttribute('aria-orientation', mobile.matches ? 'horizontal' : 'vertical');
+    const active = rail.querySelector('[aria-selected="true"]');
     if (!active) return;
-    if (window.matchMedia('(max-width: 767px)').matches) {
-      const target = Math.max(0, active.offsetLeft - 8);
-      rail.scrollTo({ left: target, behavior: instant ? 'auto' : 'smooth' });
-    } else {
-      const top = active.offsetTop;
-      const bottom = top + active.offsetHeight;
-      if (top < rail.scrollTop || bottom > rail.scrollTop + rail.clientHeight) {
-        rail.scrollTo({ top: Math.max(0, top - 40), behavior: instant ? 'auto' : 'smooth' });
-      }
+    if (mobile.matches) {
+      rail.scrollLeft = active.offsetLeft;
+    } else if (active.offsetTop < rail.scrollTop || active.offsetTop + active.offsetHeight > rail.scrollTop + rail.clientHeight) {
+      rail.scrollTop = active.offsetTop;
     }
   }
 
-  function render(opts = {}) {
-    const q = state.query.trim().toLowerCase();
-    const list = getFiltered();
-    clearBtn.hidden = !state.query;
-
-    if (!list.some(ch => ch.id === state.selectedId)) {
-      state.selectedId = list[0] ? list[0].id : '';
-    }
-    const selected = list.find(ch => ch.id === state.selectedId) || null;
-
-    // 1. 章节目录轨
-    if (list.length === 0) {
-      rail.innerHTML = '<div style="padding:16px 12px;font-size:var(--ak-fs-xs);color:var(--ak-fg-muted)">无匹配章节</div>';
-    } else {
-      rail.innerHTML = list.map(ch => {
-        const active = selected && ch.id === selected.id;
-        return `<button type="button" class="sn-chap" role="tab" data-id="${esc(ch.id)}" aria-selected="${active ? 'true' : 'false'}">
-          <span class="sn-chap__main">
-            <span class="sn-chap__meta">
-              <span class="sn-chap__code">${highlight(ch.code, q)}</span>
-              <span class="sn-chap__cat">${esc(ch.catLabel)}</span>
-              ${ch.cur ? '<span class="ak-tag ak-tag--sm ak-tag--yellow">当前</span>' : ''}
-            </span>
-            <span class="sn-chap__title" title="${esc(ch.title)}">${highlight(ch.title, q)}</span>
-          </span>
-          <span class="sn-chap__count" title="共 ${countEps(ch)} 节">${countEps(ch)}</span>
-        </button>`;
-      }).join('');
-    }
-
-    // 2. 右侧选中章节详情
-    if (!selected) {
-      pane.innerHTML = `<div class="ak-empty" style="border:0;min-height:260px">
-        <svg class="ak-empty__icon" aria-hidden="true"><use href="#i-empty"/></svg>
-        <p class="ak-empty__title">未找到匹配的剧情</p>
-        <p class="ak-empty__desc">试试搜索章节名（如「孤星」「局部坏死」）或关卡代号（如「TW-8」「15-17」）。</p>
-      </div>`;
-    } else {
-      const adj = findAdjacentInChapter(selected);
-      const chapterDirectMatch = !q || selected.title.toLowerCase().includes(q) || selected.code.toLowerCase().includes(q) || selected.catLabel.toLowerCase().includes(q);
-      const visibleItems = chapterDirectMatch
-        ? selected.items
-        : selected.items.filter(it => (it.c + ' ' + it.n).toLowerCase().includes(q) || it.p.some(p => p.t.toLowerCase().includes(q)));
-
-      const navButtons = selected.cur
-        ? `${adj.prev ? `<a class="ak-btn ak-btn--xs" href="${wikiHref(adj.prev.s)}" target="_blank" rel="noopener">‹ 上一节</a>` : ''}
-           ${adj.next ? `<a class="ak-btn ak-btn--xs ak-btn--primary" href="${wikiHref(adj.next.s)}" target="_blank" rel="noopener">继续下一节 · ${esc(adj.next.t.split(' ')[0])} »</a>` : ''}`
-        : (selected.items[0] && selected.items[0].p[0] && selected.items[0].p[0].s
-            ? `<a class="ak-btn ak-btn--xs ak-btn--outline" href="${wikiHref(selected.items[0].p[0].s)}" target="_blank" rel="noopener">从首节开始阅读 »</a>`
-            : '');
-
-      pane.innerHTML = `
-        <div class="sn-pane__head">
-          <div class="sn-pane__id">
-            <span class="ak-tag ak-tag--sm ak-tag--inverse ak-tag--label">${esc(selected.code)}</span>
-            <h3 class="sn-pane__name">${highlight(selected.title, q)}</h3>
-            <span class="sn-pane__sub">${esc(selected.catLabel)} · 共 ${countEps(selected)} 节${!chapterDirectMatch ? `（命中 ${visibleItems.length} 项）` : ''}</span>
-          </div>
-          <div class="sn-pane__actions">${navButtons}</div>
+  function renderPane(ch, q) {
+    const fullChapter = matchesChapter(ch, q);
+    const items = fullChapter ? ch.items : ch.items.filter(it => matchesEpisode(it, q));
+    const total = ch.items.reduce((sum, it) => sum + it.p.length, 0);
+    pane.setAttribute('aria-labelledby', 'sn-tab-' + ch.id);
+    pane.innerHTML = `
+      <div class="sn-pane__head">
+        <div class="sn-pane__id">
+          <span class="ak-tag ak-tag--sm ak-tag--inverse ak-tag--label">${esc(ch.code)}</span>
+          <h3 class="sn-pane__name">${highlight(ch.title, q)}</h3>
         </div>
-        <div class="sn-pane__list">
-          ${visibleItems.map(it => {
-            const isCur = it.p.some(p => p.cur);
-            return `<div class="sn-ep${isCur ? ' is-current ak-corner' : ''}">
-              <div class="sn-ep__info">
-                ${it.c ? `<span class="sn-ep__code">${highlight(it.c, q)}</span>` : ''}
-                <span class="sn-ep__name">${highlight(it.n, q)}</span>
-              </div>
-              <div class="sn-ep__parts">
-                ${it.p.map(p => p.cur
-                  ? `<span class="ak-btn ak-btn--xs ak-btn--contrast" aria-current="page"><span class="sn-ep__cur-dot" aria-hidden="true"></span><span>正在阅读</span></span>`
-                  : `<a class="ak-btn ak-btn--xs sn-ep__link" href="${wikiHref(p.s)}" target="_blank" rel="noopener" title="${esc(p.t)}">${esc(p.l)}</a>`
-                ).join('')}
-              </div>
-            </div>`;
-          }).join('')}
-        </div>`;
-    }
-
-    // 3. 底部统计条
-    const totalEps = list.reduce((acc, ch) => acc + countEps(ch), 0);
-    statsEl.textContent = `当前筛选：${list.length} 个章节 / ${totalEps} 节剧情（总收录 ${DATA.length} 章 / 1,775 节）`;
-    locateBtn.hidden = !currentChapter || (state.cat === 'all' && !state.query && state.selectedId === currentChapter.id);
-
-    if (opts.scrollRail) scrollActiveIntoView(Boolean(opts.instant));
+        <span class="sn-pane__sub">${esc(ch.catLabel)} · 共 ${total} 节</span>
+        <div class="sn-actions" id="sn-actions">${fullChapter ? renderActions(ch) : locate}</div>
+      </div>
+      ${items.map(it => renderEpisode(it, q)).join('')}`;
+    pane.scrollTop = 0;
   }
 
-  // 事件绑定
-  seg.addEventListener('click', e => {
-    const btn = e.target.closest('button[data-cat]');
-    if (!btn) return;
-    state.cat = btn.dataset.cat;
+  function render() {
+    const q = searchInput.value.trim().toLowerCase();
+    const list = DATA.filter(ch => (state.cat === 'all' || ch.cat === state.cat)
+      && (matchesChapter(ch, q) || ch.items.some(it => matchesEpisode(it, q))));
+    const selected = list.find(ch => ch.id === state.selectedId) || list[0];
+    clearBtn.hidden = !searchInput.value;
+    rail.hidden = !selected;
+    if (!selected) {
+      rail.replaceChildren();
+      pane.removeAttribute('aria-labelledby');
+      pane.innerHTML = `<div class="sn-empty">未找到匹配的剧情${currentChapter ? locate : ''}</div>`;
+      return;
+    }
+
+    state.selectedId = selected.id;
+    rail.innerHTML = list.map(ch => {
+      const active = ch === selected;
+      return `<button type="button" class="sn-chap" role="tab" data-id="${esc(ch.id)}" id="sn-tab-${esc(ch.id)}"
+          aria-controls="sn-pane" aria-selected="${active}" tabindex="${active ? 0 : -1}">
+        <span class="sn-chap__meta">
+          <span class="sn-code">${highlight(ch.code, q)}</span>
+          <span>${highlight(ch.catLabel, q)}</span>
+        </span>
+        <span>${highlight(ch.title, q)}</span>
+      </button>`;
+    }).join('');
+    positionRail();
+    renderPane(selected, q);
+  }
+
+  function setCategory(cat) {
+    state.cat = cat;
     seg.querySelectorAll('button[data-cat]').forEach(b => {
-      const on = b === btn;
+      const on = b.dataset.cat === cat;
       b.classList.toggle('is-active', on);
       b.setAttribute('aria-pressed', String(on));
     });
-    render({ scrollRail: true, instant: true });
+    render();
+  }
+
+  seg.addEventListener('click', e => {
+    const btn = e.target.closest('button[data-cat]');
+    if (btn) setCategory(btn.dataset.cat);
   });
 
   rail.addEventListener('click', e => {
-    const btn = e.target.closest('.sn-chap[data-id]');
+    const btn = e.target.closest('.sn-chap');
     if (!btn) return;
+    const previous = rail.querySelector('[aria-selected="true"]');
+    previous.tabIndex = -1;
+    previous.setAttribute('aria-selected', 'false');
+    btn.tabIndex = 0;
+    btn.setAttribute('aria-selected', 'true');
+    btn.focus({ preventScroll: true });
     state.selectedId = btn.dataset.id;
-    render({ scrollRail: true });
-    pane.scrollTop = 0;
+    positionRail();
+    renderPane(DATA.find(ch => ch.id === state.selectedId), searchInput.value.trim().toLowerCase());
   });
 
-  searchInput.addEventListener('input', () => {
-    state.query = searchInput.value;
-    render({ scrollRail: true, instant: true });
+  rail.addEventListener('keydown', e => {
+    const tab = e.target.closest('.sn-chap');
+    if (!tab) return;
+    const next = mobile.matches ? 'ArrowRight' : 'ArrowDown';
+    const prev = mobile.matches ? 'ArrowLeft' : 'ArrowUp';
+    const target = {
+      [next]: tab.nextElementSibling || rail.firstElementChild,
+      [prev]: tab.previousElementSibling || rail.lastElementChild,
+      Home: rail.firstElementChild,
+      End: rail.lastElementChild
+    }[e.key];
+    if (target) {
+      e.preventDefault();
+      target.click();
+    }
   });
 
+  mobile.addEventListener('change', positionRail);
+  searchInput.addEventListener('input', render);
   clearBtn.addEventListener('click', () => {
     searchInput.value = '';
-    state.query = '';
     searchInput.focus();
-    render({ scrollRail: true, instant: true });
+    render();
   });
 
-  locateBtn.addEventListener('click', () => {
-    state.cat = 'all';
-    state.query = '';
+  pane.addEventListener('click', e => {
+    if (!e.target.closest('#sn-locate')) return;
     searchInput.value = '';
-    if (currentChapter) state.selectedId = currentChapter.id;
-    seg.querySelectorAll('button[data-cat]').forEach(b => {
-      const on = b.dataset.cat === 'all';
-      b.classList.toggle('is-active', on);
-      b.setAttribute('aria-pressed', String(on));
-    });
-    render({ scrollRail: true });
+    state.selectedId = currentChapter.id;
+    setCategory('all');
+    rail.querySelector('[aria-selected="true"]').focus({ preventScroll: true });
   });
 
-  render({ scrollRail: true, instant: true });
+  render();
 })();
 </script>
 
