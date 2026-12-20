@@ -19,7 +19,7 @@ cats: 剧情, 沃伦姆德的薄暮
    这里采用「情报终端双栏索引」：
    - 顶栏：面板标题 + 分类分段开关（.ak-seg）+ 实时筛选框（.ak-search）；
    - 桌面端（≥768px）：左侧定宽章节目录轨（自动定位当前章节）+ 右侧选中章节节点清单（行动前 / 行动后合并成同关双钮）；
-   - 手机端（≤767px）：分类分段开关框内横滚、左侧章节目录轨切换为横向滑动卡条（顶部主色条标示选中）、下方节点清单随页面自然流式展开，避免嵌套竖向滚动条。
+   - 手机端（≤767px）：窄屏分类开关分两行、左侧章节目录轨切换为横向滑动卡条（顶部主色条标示选中）、下方节点清单随页面自然流式展开，避免嵌套竖向滚动条。
    样式完全使用 PRTS Design 令牌与通用组件；专属布局类前缀 .sn-*（story-nav），根节点挂 .ak-not-prose 隔离正文排版。
    ═══════════════════════════════════════════════════════════════════════════ */
 
@@ -55,10 +55,16 @@ cats: 剧情, 沃伦姆德的薄暮
 .sn-head__title { display: inline-flex; align-items: baseline; gap: var(--ak-space-2); margin: 0; font-size: var(--ak-fs-sm); font-weight: 800; color: var(--ak-fg); white-space: nowrap; }
 .sn-head__en { font-family: var(--ak-font-display); font-weight: 700; font-size: var(--ak-fs-xs); letter-spacing: var(--ak-tracking-caps); text-transform: uppercase; color: var(--ak-fg-muted); }
 
-/* 分类分段条：窄屏时在容器内横向滚动，不撑破边框（盖掉 .ak-seg 默认的 max-width:100%，由外层 .sn-cats 负责裁剪滚动） */
+/* 分类分段条：极窄容器或大字号下允许框内横滚 */
 .sn-cats { display: block; min-width: 0; max-width: 100%; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
 .sn-cats::-webkit-scrollbar { display: none; }
 .sn-cats .ak-seg { max-width: none; width: max-content; background: var(--ak-bg-surface); }
+@media (max-width: 599px) {
+  .sn-cats .ak-seg { display: grid; grid-template-columns: repeat(4, minmax(max-content, 1fr)); width: 100%; min-width: min-content; }
+  .sn-cats .ak-seg > button { height: 36px; padding: 0 4px; }
+  .sn-cats .ak-seg > button:nth-child(5) { border-left: 0; }
+  .sn-cats .ak-seg > button:nth-child(n+5) { border-top: 1px solid var(--ak-border); }
+}
 
 /* 搜索框 */
 .sn-search { flex: 0 0 auto; width: 220px; max-width: 100%; }
@@ -246,8 +252,10 @@ cats: 剧情, 沃伦姆德的薄暮
           <button type="button" data-cat="main" aria-pressed="false">主线</button>
           <button type="button" data-cat="sidestory" aria-pressed="false">支线</button>
           <button type="button" data-cat="vignette" aria-pressed="false">故事集</button>
-          <button type="button" data-cat="mode" aria-pressed="false">肉鸽 / 生息</button>
-          <button type="button" data-cat="special" aria-pressed="false">四月 / 特殊</button>
+          <button type="button" data-cat="roguelike" aria-pressed="false">集成战略</button>
+          <button type="button" data-cat="sandbox" aria-pressed="false">生息演算</button>
+          <button type="button" data-cat="april" aria-pressed="false">四月辑录</button>
+          <button type="button" data-cat="special" aria-pressed="false">特殊剧情</button>
         </div>
       </div>
     </div>
