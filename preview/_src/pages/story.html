@@ -97,18 +97,6 @@ cats: 剧情, 沃伦姆德的薄暮
 }
 .sn-chap[aria-selected="true"] .sn-code, .sn-ep.is-current .sn-code { color: var(--ak-accent); }
 
-.sn-pane__head {
-  position: sticky; top: 0; z-index: 2;
-  display: flex; flex-wrap: wrap; align-items: center; gap: var(--ak-space-2) var(--ak-space-3);
-  padding: var(--ak-space-3) var(--ak-space-4);
-  background: var(--ak-bg-surface); border-bottom: 1px solid var(--ak-border);
-}
-.sn-pane__id { display: flex; align-items: center; flex-wrap: wrap; gap: var(--ak-space-2); min-width: 0; }
-.sn-pane__name { margin: 0; font-size: var(--ak-fs-h4); font-weight: 800; line-height: 1.25; color: var(--ak-fg); }
-.sn-pane__sub { font-size: var(--ak-fs-xs); color: var(--ak-fg-muted); white-space: nowrap; }
-.sn-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-left: auto; }
-.sn-actions .ak-btn { padding-inline: var(--ak-space-2); }
-
 .sn-ep {
   display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0 var(--ak-space-2);
   min-height: 42px; padding: 3px var(--ak-space-4); font-size: var(--ak-fs-sm); line-height: 1.4; font-weight: 600;
@@ -126,12 +114,6 @@ a.sn-ep:hover .sn-ep__info { text-decoration: underline; }
 .sn-rail[hidden] + .sn-pane { grid-column: 1 / -1; }
 .sn-empty { display: grid; justify-items: center; align-content: center; min-height: 180px; height: 100%; color: var(--ak-fg-muted); }
 
-@container (max-width: 480px) {
-  .sn-pane__id { flex-basis: 100%; }
-  .sn-pane__head { gap: 4px; }
-  .sn-actions .ak-btn { padding-inline: 6px; }
-}
-
 /* 手机端切成横向章节条，关卡随页面滚动 */
 @media (max-width: 767px) {
   .sn-grid { grid-template-columns: minmax(0, 1fr); }
@@ -145,7 +127,6 @@ a.sn-ep:hover .sn-ep__info { text-decoration: underline; }
   }
   .sn-chap[aria-selected="true"] { border-top-color: var(--ak-accent); }
   .sn-pane { height: auto; overflow: visible; }
-  .sn-pane__head { position: static; padding: var(--ak-space-2) var(--ak-space-3); }
   .sn-ep { min-height: 44px; padding-inline: var(--ak-space-3); }
   .sn-ep .sn-code { width: 4.5em; }
   .sn-ep__parts .ak-btn--link { min-height: 38px; padding-inline: var(--ak-space-2); }
@@ -310,20 +291,6 @@ a.sn-ep:hover .sn-ep__info { text-decoration: underline; }
     </div>`;
   }
 
-  function renderActions(ch) {
-    if (!ch.cur) {
-      const first = ch.items[0]?.p[0];
-      return locate + (first?.s
-        ? `<a class="ak-btn ak-btn--sm ak-btn--outline" href="${wikiHref(first.s)}" target="_blank" rel="noopener">从头读${chevron}</a>`
-        : '');
-    }
-    const parts = ch.items.flatMap(it => it.p);
-    const idx = parts.findIndex(p => p.cur);
-    const prev = parts[idx - 1], next = parts[idx + 1];
-    return `${prev ? `<a class="ak-btn ak-btn--sm" href="${wikiHref(prev.s)}" target="_blank" rel="noopener" title="${esc(prev.t)}">上一节</a>` : ''}
-      ${next ? `<a class="ak-btn ak-btn--sm ak-btn--primary" href="${wikiHref(next.s)}" target="_blank" rel="noopener" title="${esc(next.t)}">继续下一节 · ${esc(next.t.split(' ')[0])} »</a>` : ''}`;
-  }
-
   function positionRail() {
     rail.setAttribute('aria-orientation', mobile.matches ? 'horizontal' : 'vertical');
     const active = rail.querySelector('[aria-selected="true"]');
@@ -336,20 +303,9 @@ a.sn-ep:hover .sn-ep__info { text-decoration: underline; }
   }
 
   function renderPane(ch, q) {
-    const fullChapter = matchesChapter(ch, q);
-    const items = fullChapter ? ch.items : ch.items.filter(it => matchesEpisode(it, q));
-    const total = ch.items.reduce((sum, it) => sum + it.p.length, 0);
+    const items = matchesChapter(ch, q) ? ch.items : ch.items.filter(it => matchesEpisode(it, q));
     pane.setAttribute('aria-labelledby', 'sn-tab-' + ch.id);
-    pane.innerHTML = `
-      <div class="sn-pane__head">
-        <div class="sn-pane__id">
-          <span class="ak-tag ak-tag--sm ak-tag--inverse ak-tag--label">${esc(ch.code)}</span>
-          <h3 class="sn-pane__name">${highlight(ch.title, q)}</h3>
-        </div>
-        <span class="sn-pane__sub">${esc(ch.catLabel)} · 共 ${total} 节</span>
-        <div class="sn-actions" id="sn-actions">${fullChapter ? renderActions(ch) : locate}</div>
-      </div>
-      ${items.map(it => renderEpisode(it, q)).join('')}`;
+    pane.innerHTML = items.map(it => renderEpisode(it, q)).join('');
     pane.scrollTop = 0;
   }
 
