@@ -16,6 +16,7 @@
 | [干员一览](/patterns/operators) | 设计稿 | 重构现网 `CharList`：常用三行 + 五类高级筛选页签、数值排序，支持表格 / 卡片 / [干员卡](/arknights/op-card)网格三种视图 |
 | [敌人一览](/patterns/enemies) | 设计稿 | 重构现网 `EnemiesListV2`：对齐游戏敌人图鉴五组筛选与八项属性评级，支持表格 / 卡片 / 头像视图 |
 | [道具一览](/patterns/items) | 设计稿 | 重构现网 `ItemList`：按游戏仓库四分组整理分类，新增列表视图、分享链接与真正的「其他」兜底筛选 |
+| [道具页（干员需求）](/patterns/item-demand) | 设计稿 | 重构现网 `ItemDemand`：按每人用量分档列出全部干员，用途页签兼作合计与筛选，可叠加星级和搜索 |
 | [后勤技能一览](/patterns/riic) | 设计稿 | 将现网 <code v-pre>{{后勤技能信息/store}}</code> 的 10 张折叠表改造成交互式筛选列表，直接对接游戏 `building_data`，新增干员视图 |
 | [公招计算](/patterns/recruit) | 设计稿 | 重构现网 `HrCalculator`：按游戏实际规则限制至多 3 标签组合，以 9:00 为基准按保底星级分层，默认展示保底速查 |
 | [资源库 ak-asset-storage](/patterns/asset-storage) | 设计稿 | 站外工具 `torappu.prts.wiki` 前端设计稿：采用独立骨架 `app-skeleton.html`，含版本 / 变更 / 清单 / 文件 / 剧情资源五页及搜索、状态样例 |

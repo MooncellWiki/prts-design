@@ -1,0 +1,286 @@
+<!--page
+order: 7
+nav: 道具页（干员需求）
+title: 晶体电路 - PRTS · 道具页「干员需求」样例
+h1: 晶体电路
+h1en:
+indicators: <span class="ak-tag ak-tag--sm ak-tag--outline ak-tag--label">设计稿</span>
+actions: <li id="ca-watch"><a href="#" title="将本页面加入监视列表"><svg class="ak-icon"><use href="#i-star"/></svg><span>监视</span></a></li>
+toc: false
+lastmod: 2026年12月24日 (四) 12:00
+cats: 材料
+-->
+<!--head
+<script src="vendor/item-demand/data.js"></script>   <!-- 三件道具的需求接口快照；生产环境 = Widget 请求 torappu 的 /api/v1/item/<道具名>/demand -->
+<style>
+/* ── 0. 页面级：无目录页补丁（同 items.html / story.html），以及只属于这份预览的东西 ── */
+.ak-local-nav__toc { display: none; }
+@media (max-width: 639px) { .ak-body { padding-left: var(--ak-space-3); padding-right: var(--ak-space-3); } }
+.demo-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ak-space-2) var(--ak-space-4); margin: 0 0 var(--ak-space-5); padding: var(--ak-space-2) var(--ak-space-3); border: 1px dashed var(--ak-border-strong); font-size: var(--ak-fs-xs); color: var(--ak-fg-muted); }
+.demo-bar__field { display: flex; align-items: center; gap: var(--ak-space-2); }
+.demo-bar .ak-select { width: auto; }
+.demo-item { display: flex; align-items: center; gap: var(--ak-space-4); margin: 0 0 var(--ak-space-5); }
+.demo-item > .ak-item { flex: none; }
+.demo-item p { margin: 0; font-size: var(--ak-fs-sm); line-height: 1.6; }
+.demo-item p + p { color: var(--ak-fg-muted); }
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   干员需求（prts-widgets 的 ItemDemand）。以下 .dm-* 是 Widget 自己的排布，.ak-* 是设计系统组件。
+   干员全部直接列出，不折叠、不分页；靠紧凑的格子控制长度。
+   列数与窄屏由脚本量组件自己的宽度给（--dm-cols / .dm--narrow / .dm--tight），不用 @container：构建目标里还有不认它的浏览器。
+   ═══════════════════════════════════════════════════════════════════════════ */
+.dm { border: 1px solid var(--ak-border); background: var(--ak-bg-surface); }
+.dm *, .dm *::before, .dm *::after { box-sizing: border-box; }
+
+/* ── 1. 一行抬头：用途页签（带合计）· 星级 · 搜索 ──
+ *  合计跟着星级和搜索走；这件道具用不到的用途不出页签。放不下时星级和搜索自己换到第二行。 */
+.dm-head { display: flex; flex-wrap: wrap; border-bottom: 1px solid var(--ak-border); background: var(--ak-bg-surface-2); }
+.dm-tabs { flex: 1 0 auto; max-width: 100%; gap: 0; border-bottom: 0; }
+.dm-tabs > .ak-tab { display: flex; align-items: center; gap: 6px; min-height: 40px; margin: 0; padding: 3px var(--ak-space-3) 0; font-size: var(--ak-fs-xs); line-height: 1.3; }
+.dm-tabs > .ak-tab.is-active { background: var(--ak-bg-surface); }
+.dm-tabs > .ak-tab:focus-visible { outline: 2px solid var(--ak-focus); outline-offset: -2px; }
+.dm-tab__n { font: 700 var(--ak-fs-sm)/1.2 var(--ak-font-body); font-variant-numeric: tabular-nums; color: var(--ak-fg); }
+.dm-tabs > .is-active > .dm-tab__n { color: inherit; }
+.dm-tools { display: flex; flex: 0 1 256px; align-items: center; gap: var(--ak-space-2); min-width: 0; margin-left: auto; padding: 5px var(--ak-space-2); }
+.dm-tools > .ak-select { flex: none; width: auto; }
+.dm-search { flex: 1 1 0; min-width: 0; }
+/* 窄：页签等分一行、数字落到名称下面；星级和搜索占第二行 */
+.dm--narrow .dm-tabs { display: grid; flex: 1 1 100%; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+.dm--narrow .dm-tabs > .ak-tab { flex-direction: column; justify-content: center; gap: 0; min-height: 44px; padding: 5px 2px 2px; }
+.dm--narrow .dm-tools { flex: 1 1 100%; border-top: 1px solid var(--ak-border); background: var(--ak-bg-surface); }
+
+/* ── 2. 用量分档：左边是每人用量，右边是用这么多的全部干员 ──
+ *  数字都用正文字体 + tabular-nums：页签上的是计数，左边一列是成列比较的数，都在 Bender 的使用边界之外（文档站 /foundations/typography）。 */
+.dm-tier { display: grid; grid-template-columns: 64px minmax(0, 1fr); }
+.dm-tier + .dm-tier { border-top: 1px solid var(--ak-border-subtle); }
+.dm-tier__head { position: sticky; top: var(--ak-header-h); align-self: start; padding: 9px 0 9px var(--ak-space-3); line-height: 1.2; }   /* 往下翻长档时，用量一直看得见 */
+.dm-tier__n { display: block; font: 700 var(--ak-fs-body-lg)/1.1 var(--ak-font-body); font-variant-numeric: tabular-nums; }
+.dm-tier__n > small { margin-right: 1px; font-size: .7em; font-weight: 400; color: var(--ak-fg-muted); }
+.dm-tier__ops { font-size: var(--ak-fs-xs); color: var(--ak-fg-muted); }
+.dm-tier__body { min-width: 0; padding: 2px 2px 2px 0; }
+.dm-tier__each { margin: 0; padding: 4px 6px 1px; font-size: var(--ak-fs-xs); line-height: 1.4; color: var(--ak-fg-secondary); }
+.dm-tier__list { display: grid; grid-template-columns: repeat(var(--dm-cols, 6), minmax(0, 1fr)); margin: 0; padding: 0; list-style: none; }
+/* 一格：头像 48，右边最多三行字（名字 + 两行用途）正好和头像等高，行高因此整齐。
+ *  头像顶端对齐、文字在头像高度内居中：谁的用途多出一行，同排的头像也不会错位。 */
+.dm-op { --_a: 48px; display: flex; align-items: flex-start; gap: var(--ak-space-2); height: 100%; padding: 3px 2px 3px 6px; }
+.dm-op, .dm-op:is(:visited, :hover, :active) { color: var(--ak-fg); text-decoration: none; }
+.dm-op:hover { background: var(--ak-bg-hover); }
+.dm-op:hover .dm-op__name { color: var(--ak-link); }
+.dm-op:focus-visible { outline: 2px solid var(--ak-focus); outline-offset: -2px; }
+.dm-op > .ak-avatar { --_s: var(--_a); border: 0; }
+/* 角标排法同干员卡：职业左上、星级右下，都贴角；大小跟着头像走（48 → 16 / 6.5，同干员一览的 48 头像） */
+.dm-op > .ak-avatar > .dm-op__prof { position: absolute; left: 0; top: 0; width: calc(var(--_a) / 3); height: calc(var(--_a) / 3); }
+.dm-op__stars { position: absolute; right: 0; bottom: 0; box-sizing: content-box; padding: 1px; background: rgba(0, 0, 0, .6); font-size: calc(var(--_a) * .135); }
+.dm-op__text { display: flex; flex-direction: column; justify-content: center; min-width: 0; min-height: var(--_a); line-height: 1.25; }
+.dm-op__name { font-size: var(--ak-fs-sm); font-weight: 600; overflow-wrap: anywhere; }
+.dm-op__use { display: flex; flex-wrap: wrap; column-gap: .6em; font-size: var(--ak-fs-xs); color: var(--ak-fg-muted); }
+.dm-part { white-space: nowrap; }
+.dm-tier__each > .dm-part + .dm-part { margin-left: .7em; }
+.dm-part > b { font-weight: 600; font-variant-numeric: tabular-nums; color: var(--ak-fg-secondary); }
+.dm-op mark { background: var(--ak-mark-bg); color: inherit; }
+/* 窄：用量改成一条横的档首，名单用满整宽 */
+.dm--narrow .dm-tier { grid-template-columns: minmax(0, 1fr); }
+.dm--narrow .dm-tier__head { z-index: 1; display: flex; align-items: baseline; gap: var(--ak-space-2); padding: 3px var(--ak-space-2); background: var(--ak-bg-surface-2); }
+.dm--narrow .dm-tier__n { font-size: var(--ak-fs-body); }
+.dm--narrow .dm-tier__body { padding: 2px 0; }
+.dm--narrow .dm-op { padding: 3px 2px 3px var(--ak-space-2); }
+/* 手机上排三列：头像 40，字小一档；更窄时放不下的用量落到下一行 */
+.dm--tight .dm-tier__body { padding-right: 2px; }
+.dm--tight .dm-op { --_a: 40px; gap: 4px; padding: 3px 0 3px 4px; }
+.dm--tight .dm-op__name { font-size: 13px; }
+.dm--tight .dm-op__use { font-size: max(11px, var(--ak-fs-cjk-min)); }
+.dm--tight .dm-op .dm-part { white-space: normal; }
+
+/* ── 3. 状态：加载中占住同样的格局，避免正文跳动；没有需求时只留一行 ── */
+.dm-skel { display: grid; grid-template-columns: 52px minmax(0, 1fr); align-items: center; padding: 5px var(--ak-space-3); }
+.dm-skel + .dm-skel { border-top: 1px solid var(--ak-border-subtle); }
+.dm-skel > :first-child { width: 32px; height: 18px; }
+.dm-skel > :last-child { height: 48px; }
+.dm .ak-empty { border: 0; padding-block: var(--ak-space-8); font-size: var(--ak-fs-sm); }
+.dm-none { margin: 0; padding: var(--ak-space-3); font-size: var(--ak-fs-sm); color: var(--ak-fg-muted); }
+</style>
+-->
+<div class="demo-bar ak-not-prose" role="group" aria-label="预览控制">
+  <span>预览控制，不属于组件</span>
+  <label class="demo-bar__field">道具 <select class="ak-select ak-select--sm" id="demo-item"></select></label>
+  <label class="demo-bar__field">状态 <select class="ak-select ak-select--sm" id="demo-state"><option value="ready">正常</option><option value="loading">加载中</option><option value="error">加载失败</option><option value="none">没有需求</option></select></label>
+</div>
+
+<div class="demo-item ak-not-prose" id="demo-head"></div>
+
+<h2 id="demand">干员需求</h2>
+
+<div class="dm ak-not-prose" id="dm"></div>
+
+<noscript><p>请启用 JavaScript 查看干员需求。</p></noscript>
+
+<script>
+(() => {
+  const DATA = window.PRTS_ITEM_DEMAND.items;
+  const WIKI = 'https://prts.wiki/w/', AVATAR = 'https://torappu.prts.wiki/assets/char_avatar/';
+  const root = document.getElementById('dm');
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const fmt = n => n.toLocaleString('zh-CN');
+
+  /* ── 数据 ── */
+  const USES = [['total', '总计'], ['elite', '精英化'], ['skill', '技能 1→7'], ['mastery', '技能专精'], ['module', '模组']];
+  const STARS = ['', '一', '二', '三', '四', '五', '六'];
+  const SKILLS = ['一', '二', '三', '四'];
+  const PROFS = { PIONEER: '先锋', WARRIOR: '近卫', TANK: '重装', SNIPER: '狙击', CASTER: '术师', MEDIC: '医疗', SUPPORT: '辅助', SPECIAL: '特种' };
+  const AMIYA = 'char_002_amiya', AMIYA_FORMS = new Set(['char_1001_amiya2', 'char_1037_amiya3']);   // 技能 1→7 三种形态共用，只算在术师阿米娅头上
+  const sum = a => a.reduce((x, y) => x + y, 0);
+
+  function toOperators(demand) {
+    return Object.entries(demand).map(([id, c], i) => {
+      const use = { elite: c.elite, skill: AMIYA_FORMS.has(id) ? 0 : c.skill, mastery: sum(c.mastery), module: c.uniequip };
+      use.total = use.elite + use.skill + use.mastery + use.module;
+      return { id, i, name: c.name || id, prof: c.profession, href: c.name ? WIKI + encodeURIComponent(c.name) : '', rarity: c.rarity, slots: c.mastery, use, shared: id === AMIYA && c.skill > 0 };
+    }).filter(op => op.use.total > 0);
+  }
+
+  /** 用在哪：只列用得到的。只用在一个技能的专精上 → 说清是哪个技能；要写数字时一律按技能顺序写成 7 / 9 / 0（窄空格，三个两位数也放得下） */
+  function parts(op, use) {
+    const all = use === 'total', out = [];
+    if (all && op.use.elite) out.push(['精英化', op.use.elite]);
+    if (all && op.use.skill) out.push(['技能 1→7', op.use.skill, op.shared]);
+    if ((all || use === 'mastery') && op.use.mastery) {
+      const hit = op.slots.flatMap((n, k) => (n ? [k] : []));
+      const only = hit.length === 1 && op.use[use] === op.use.mastery;
+      out.push(only ? [SKILLS[hit[0]] + '技能专精', op.use.mastery] : ['专精', op.slots.join('\u2009/\u2009')]);
+    }
+    if (all && op.use.module) out.push(['模组', op.use.module]);
+    return out;
+  }
+  /* 只有一种用途时数字就是左边的用量，不重复写 */
+  const SHARED = '<span class="dm-op__note">三种形态共用</span>';
+  const partsHtml = list => list.map(([label, n, shared]) => `<span class="dm-part">${label}${typeof n === 'string' ? ` <b>${n}</b>` : list.length > 1 ? ` <b>×${n}</b>` : ''}</span>${shared ? SHARED : ''}`).join('');
+
+  /* ── 状态 ── */
+  const state = { item: DATA[0], ops: [], use: 'total', rarity: 0, q: '', cols: 6 };
+
+  /** 当前星级和搜索下的干员（不看用途：页签上的合计要按它算） */
+  function matched() {
+    const q = state.q.trim().toLowerCase();
+    return state.ops.filter(op => (!state.rarity || op.rarity === state.rarity) && op.name.toLowerCase().includes(q));
+  }
+  function tiers(ops) {
+    const map = new Map();
+    for (const op of ops) {
+      const n = op.use[state.use];
+      if (n) map.has(n) ? map.get(n).push(op) : map.set(n, [op]);
+    }
+    return [...map].sort((a, b) => b[0] - a[0]).map(([n, list]) => ({ n, ops: list.sort((a, b) => b.rarity - a.rarity || a.i - b.i) }));
+  }
+
+  /* ── 渲染 ── */
+  function nameHtml(name) {
+    const q = state.q.trim(), at = q ? name.toLowerCase().indexOf(q.toLowerCase()) : -1;
+    return at < 0 ? esc(name) : `${esc(name.slice(0, at))}<mark>${esc(name.slice(at, at + q.length))}</mark>${esc(name.slice(at + q.length))}`;
+  }
+  function opHtml(op, showUse) {
+    const use = showUse ? partsHtml(parts(op, state.use)) : '';
+    const note = op.shared && state.use === 'skill' ? SHARED : '';
+    return `<li><a class="dm-op"${op.href ? ` href="${op.href}"` : ''}>
+      <span class="ak-avatar ak-r-avatar" data-rarity="${op.rarity}"><img src="${AVATAR}${op.id}.png" data-alt="${AVATAR}${op.id}_2.png" alt="" width="48" height="48" loading="lazy" decoding="async" referrerpolicy="no-referrer">${PROFS[op.prof] ? `<img class="dm-op__prof" src="assets/profession/icon_${op.prof.toLowerCase()}.png" alt="">` : ''}<span class="dm-op__stars ak-rarity" aria-hidden="true">${'<i></i>'.repeat(op.rarity)}</span></span>
+      <span class="dm-op__text"><span class="dm-op__name">${nameHtml(op.name)}</span><span class="ak-sr-only">${STARS[op.rarity]}星${PROFS[op.prof] || ''}</span>${use || note ? `<span class="dm-op__use">${use}${note}</span>` : ''}</span></a></li>`;
+  }
+  function tierHtml({ n, ops }) {
+    /* 一档里人人用法相同（技巧概要就是这样）→ 只在档首写一遍 */
+    const sigs = new Set(ops.map(op => JSON.stringify(parts(op, state.use))));
+    const same = ops.length > state.cols && sigs.size === 1;
+    const each = same ? parts(ops[0], state.use) : [];
+    const eachHtml = each.length ? `<p class="dm-tier__each">${partsHtml(each)}</p>` : '';
+    const showUse = !eachHtml && (state.use === 'total' || state.use === 'mastery');
+    return `<section class="dm-tier" aria-label="每人 ${n} 个，${ops.length} 名干员">
+      <div class="dm-tier__head" aria-hidden="true"><span class="dm-tier__n"><small>×</small>${n}</span><span class="dm-tier__ops">${ops.length} 名</span></div>
+      <div class="dm-tier__body">${eachHtml}<ul class="dm-tier__list">${ops.map(op => opHtml(op, showUse)).join('')}</ul></div></section>`;
+  }
+  function renderList() {
+    const ops = matched(), list = tiers(ops);
+    root.querySelectorAll('.dm-tabs > .ak-tab').forEach(b => {
+      const on = b.dataset.use === state.use;
+      b.classList.toggle('is-active', on);
+      b.setAttribute('aria-pressed', on);
+      b.querySelector('.dm-tab__n').textContent = fmt(sum(ops.map(op => op.use[b.dataset.use])));
+    });
+    root.querySelector('[role="status"]').textContent = `${list.reduce((n, t) => n + t.ops.length, 0)} 名干员`;
+    const filtered = state.rarity || state.use !== 'total';
+    root.querySelector('.dm-list').innerHTML = list.map(tierHtml).join('') || `<div class="ak-empty"><p class="ak-empty__title">没有匹配的干员</p>
+      <span>${filtered ? '当前只在所选用途和星级里查找。' : `这里只列需要${esc(state.item.name)}的干员。`}</span>
+      <button type="button" class="ak-btn ak-btn--link" data-reset="${filtered ? 'filter' : 'search'}">${filtered ? '在全部干员里查找' : '清空搜索'}</button></div>`;
+  }
+  function render(status) {
+    if (status === 'loading') {
+      root.setAttribute('aria-busy', 'true');
+      root.innerHTML = `<span class="ak-sr-only" role="status">正在读取干员需求</span>${'<div class="dm-skel" aria-hidden="true"><span class="ak-skeleton"></span><span class="ak-skeleton"></span></div>'.repeat(6)}`;
+      return;
+    }
+    root.removeAttribute('aria-busy');
+    if (status === 'error') {
+      root.innerHTML = '<div class="ak-empty" role="alert"><p class="ak-empty__title">干员需求加载失败</p><button type="button" class="ak-btn ak-btn--sm" data-retry>重新加载</button></div>';
+      return;
+    }
+    if (status === 'none' || !state.ops.length) { root.innerHTML = '<p class="dm-none">没有干员需要这件道具。</p>'; return; }
+    const uses = USES.filter(([key]) => state.ops.some(op => op.use[key]));
+    const stars = [...new Set(state.ops.map(op => op.rarity))].sort((a, b) => b - a);
+    root.innerHTML = `<div class="dm-head">
+        <div class="ak-tabs dm-tabs" role="group" aria-label="按用途查看">${uses.map(([key, label]) => `<button type="button" class="ak-tab" data-use="${key}"><span>${label}</span><span class="dm-tab__n"></span></button>`).join('')}</div>
+        <div class="dm-tools">
+          <select class="ak-select ak-select--sm" aria-label="干员星级"><option value="0">全部星级</option>${stars.map(n => `<option value="${n}">${STARS[n]}星</option>`).join('')}</select>
+          <div class="ak-search dm-search"><svg class="ak-search__icon" aria-hidden="true"><use href="#i-search"/></svg><input type="search" class="ak-input ak-input--sm" placeholder="搜索干员" aria-label="搜索干员" autocomplete="off"></div>
+        </div>
+        <span class="ak-sr-only" role="status"></span>
+      </div>
+      <div class="dm-list"></div>`;
+    root.querySelector('input').value = state.q;
+    renderList();
+  }
+
+  /* ── 交互 ── */
+  root.addEventListener('click', e => {
+    const use = e.target.closest('[data-use]'), reset = e.target.closest('[data-reset]');
+    if (use) { state.use = use.dataset.use; renderList(); }
+    else if (reset) {
+      if (reset.dataset.reset === 'filter') { state.use = 'total'; state.rarity = 0; root.querySelector('select').value = '0'; }
+      else { state.q = ''; root.querySelector('input').value = ''; }
+      renderList(); root.querySelector('input').focus();
+    }
+    else if (e.target.closest('[data-retry]')) { document.getElementById('demo-state').value = 'ready'; render('ready'); }
+  });
+  root.addEventListener('input', e => {
+    if (e.target.matches('select')) state.rarity = +e.target.value; else state.q = e.target.value;
+    renderList();
+  });
+  root.addEventListener('error', e => {   // 升变阿米娅只有 _2 的头像；再取不到就只留稀有度底色
+    const img = e.target;
+    if (!(img instanceof HTMLImageElement)) return;
+    if (img.dataset.alt) { img.src = img.dataset.alt; delete img.dataset.alt; } else img.style.visibility = 'hidden';
+  }, true);
+
+  function measure() {
+    const w = root.clientWidth, narrow = w < 560, room = narrow ? w : w - 66;
+    state.cols = Math.max(2, Math.floor(room / (narrow ? 110 : 150)));   // 150：48 的头像 + 六个字的名字不折行；各档同一套列，上下对齐
+    root.classList.toggle('dm--narrow', narrow);
+    root.classList.toggle('dm--tight', narrow && state.cols > 2);
+    root.style.setProperty('--dm-cols', state.cols);
+  }
+
+  /* ── 预览控制 ── */
+  const itemSel = document.getElementById('demo-item'), stateSel = document.getElementById('demo-state'), params = new URLSearchParams(location.search);
+  itemSel.innerHTML = DATA.map(d => `<option>${esc(d.name)}</option>`).join('');
+  function load(name) {
+    const d = DATA.find(x => x.name === name) || DATA[0];
+    Object.assign(state, { item: d, ops: toOperators(d.demand), use: 'total', rarity: 0, q: '' });
+    itemSel.value = d.name;
+    document.querySelector('#firstHeading').firstChild.nodeValue = d.name;
+    document.getElementById('demo-head').innerHTML = `<span class="ak-item ak-item--lg ak-item--bare" data-rarity="${d.rarity + 1}"><img src="assets/item/${d.itemId}.png" alt=""></span><div><p>${esc(d.usage)}</p><p>${esc(d.desc)}</p></div>`;
+    render(stateSel.value);
+  }
+  itemSel.addEventListener('change', () => load(itemSel.value));
+  stateSel.addEventListener('change', () => render(stateSel.value));
+  if (params.get('state')) stateSel.value = params.get('state');
+  measure();
+  load(params.get('item'));
+  if ('ResizeObserver' in window) new ResizeObserver(measure).observe(root); else window.addEventListener('resize', measure);
+})();
+</script>
