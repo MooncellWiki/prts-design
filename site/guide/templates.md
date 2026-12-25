@@ -15,8 +15,45 @@
 
 1. **最外层加上 `ak-not-prose`**：将 `ak-not-prose` 加在模板输出的最外层容器上，可以防止 Wiki 正文排版（例如标题色条、列表菱形符号、正文链接颜色）误伤模板内部样式——特别是整张卡片作为链接的组件。详见[设计理念 · 正文与组件隔离](/foundations/principles#正文与组件隔离-prose-not-prose)。
 2. **TemplateStyles 只写模板独有的布局**：通用组件样式由皮肤统一提供，请勿把设计系统的 CSS 复制进模板样式表。
-3. **颜色和尺寸一律用 CSS 变量**：直接写 `var(--ak-accent)`、`var(--ak-bg-surface)` 等语义变量（MediaWiki 的 css-sanitizer 5.x 原生支持），不要写死具体色值，这样深浅两套主题都会自动生效。
+3. **颜色和尺寸都从设计变量取值**：颜色直接写 `var(--ak-accent)`、`var(--ak-bg-surface)` 等语义变量，不要写死具体色值，这样深浅两套主题都会自动生效。间距与字号同样取自 `--ak-space-*`、`--ak-fs-*` 阶梯，但在 TemplateStyles 里要换一种写法，见下节。
 4. **不要在模板里试图修改皮肤骨架**：诸如隐藏页面标题、关闭目录、去掉正文白纸底这类页面级设置，TemplateStyles 无法作用到正文容器外部，应交由皮肤层统一处理（详见[首页 · 页面与皮肤的分工](/patterns/home#页面与皮肤的分工)）。
+
+## TemplateStyles 的写法限制
+
+TemplateStyles 保存前会用 css-sanitizer（现网为 6.2.1）逐条校验，有一条不认，整页就无法保存。最容易踩到的是 `var()`：**它只在写颜色的位置有效**，写尺寸时要包一层 `calc()`。
+
+| 不能保存的写法 | 改成 |
+|---|---|
+| `margin: var(--ak-space-4) 0` | `margin: calc(var(--ak-space-4)) 0` |
+| `font-size: var(--ak-fs-sm)` | `font-size: calc(var(--ak-fs-sm))` |
+| `border-color: var(--ak-border)` | `border: 1px solid var(--ak-border)` |
+| `font-family: var(--ak-font-label)` | 用现成类名（如 `.ak-num`），或写在元素的 `style` 属性里 |
+| 自定义变量 `--my-var: …` | 写在元素的 `style` 属性里 |
+| `:is()`、`:where()`、`:has()`、`:focus-visible`、`:focus-within` | 拆成多条普通选择器；`:not()` 只带一个参数时可以用 |
+| `@container`、`pointer-events`、`scrollbar-width`、`color-mix()` | 确实需要时放进皮肤或小工具 |
+
+`@media`、`position: sticky`、`display: grid`、`min()`、`clamp()` 和 `[style*="…"]` 都可以正常使用。元素自己的 `style` 属性不受上表限制，`style="margin: var(--ak-space-4) 0"` 可以直接写。
+
+## 排版约定
+
+同一页通常由十几个模板拼成，各写各的宽度、间距和字号，页面就会参差不齐。编写或改造模板时按下面几条对齐：
+
+- **宽度跟着正文栏走**：信息表写 `width:100%`，让右边缘与标题、提示框、导航框对齐。确实需要限宽时写 `min(700px, 100%)`，不要写定长像素——iOS 的 WebKit 会把表格的定长宽度当作最小宽度，在手机上撑宽整页。
+- **外边距只管上下**：模块之间留 `--ak-space-4`（16px），左右不留。页面两侧的留白由皮肤的 `--ak-gutter` 统一负责。
+- **字号只用阶梯上的档位**：不写 `pt`，也不用 `smaller`、`<big>` 逐层缩放。各档用途见[字体与排版 · 字号阶梯](/foundations/typography#字号阶梯)。
+- **断点只用 `639px` 与 `1119px`**：与[皮肤骨架](/chrome/responsive)一致，写作 `@media (max-width: 639px)`。同一份内容用一套 HTML 适应各种宽度，不要用 `nomobile` / `nodesktop` 各写一份；「上一个 / 下一个」这类功能不能在手机上直接隐藏。
+- **写死底色时，字色一起写死**：底色不随主题变化而字色跟随主题，换到另一套主题就可能看不清。两者的对比度不低于 `4.5:1`，见[无障碍规范 · 色彩对比度](/foundations/accessibility#色彩对比度)。
+- **小标签用现成组件**：直角、无发光、无投影，直接用[标签 Tag](/components/tag)、[SP 标签](/arknights/sp)，不要在行内重画。
+- **纯导航内容加 `noprint`**：翻页条、导航框对纸面没有意义。
+
+多列宽表的处理见[表格 · 列数很多的表](/content/tables#列数很多的表)。
+
+### 发布前自查
+
+1. 在 `360`、`390`、`768`、`1280px` 四种宽度下，整页都不能左右拖动；表头没有一字一行，角标没有盖住图标。
+2. 切换浅色、深色与跟随系统，写死颜色的地方文字仍然清楚。
+3. 用 Tab 键走一遍链接和按钮，焦点框完整可见。外层有 `overflow: hidden` 时，焦点框会被裁掉。
+4. 打开打印预览，表格右侧没有被截断。
 
 ## 游戏数据专用写法（Lua 常用）
 
@@ -63,11 +100,13 @@ PRTS Design 的 Vue 组件已经自带了 `data-no-toggle`，使用 `@mooncellwi
 |---|---|---|
 | `Template:Cbox2` | [正文提示框 Cbox](/components/cbox) | `lv=0–4` 映射为等级修饰类；自定义颜色写入 `--_bg` / `--_c`；MDI 图标映射至 SVG Sprite |
 | `Template:道具图标` | [道具 Item](/arknights/item) | 继续沿用现网合成图 `道具_带框_<名>.png`，仅将外壳类名替换为 `.ak-item` + `.ak-item__count` |
+| `Template:材料消耗` · `Template:物品数量角标` | [道具 Item](/arknights/item) | 数量统一用 `.ak-item__count`，不再按场合各写字号 |
 | `Template:属性` · `Widget:PropertyCalc` | [属性面板 Attrs](/arknights/attrs) | 搭配原生表单控件与 `wikitable` |
 | `Template:干员攻击范围` · `Widget:Range/*` | [攻击范围 Range](/arknights/range) | 输出方格矩阵结构 |
 | `Template:天赋列表3` | [天赋条件表 TalentTable](/arknights/talent-table) | 支持潜能与算法两个复选开关 |
 | `Template:潜能提升` | [潜能提升一览 PotList](/arknights/pot-list) | 潜能 2–6 格排布，可与属性计算器联动高亮 |
 | `Template:技能` | [技能全等级表 SkillSheet](/arknights/skill-sheet) | 也可按版面需要改用[技能参数矩阵](/arknights/skill-matrix) |
+| `Template:技能类型` | [SP 标签](/arknights/sp) | 回复类型用 `.ak-sp`，触发方式用 `.ak-sp-trigger`，配色与现网一致 |
 | `Template:精英化材料` · `Template:技能升级材料` | [材料表 Materials](/arknights/materials) | 左侧阶段，右侧小号道具列表 |
 | `Template:模组` | [模组 Module](/arknights/module) | `类型颜色` 对应 `data-color` 属性 |
 | `Template:人员档案` | [档案 Dossier](/arknights/dossier) | 搭配折叠面板或竖排[标签页](/components/tabs) |
