@@ -149,7 +149,7 @@ cats: 首页
 /* Hero 窄于 640px（手机 / 窄窗口）：箭头小一号；指示条的白条、间隔、边距、投影按旧轮播缩到这个宽度时的样子收（图只有 110–200px 高） */
 @container mp-hero (max-width: 639px) {
   .mp-hero__nav { width: 32px; height: 52px; margin-top: -26px; }
-  .mp-hero__nav .ak-icon { width: 20px; height: 20px; }
+  .mp-hero__nav .ak-icon { width: var(--ak-icon-sm); height: var(--ak-icon-sm); }
   .mp-hero__pager { right: 10px; bottom: 2px; max-width: calc(100% - 20px); }
   .mp-hero__dot::before, .mp-hero__dot::after { left: 2px; right: 2px; height: 3px; }
   .mp-hero__dot::before { box-shadow: 0 2px 4px #000; }
@@ -244,9 +244,9 @@ table.mp-week__table { width: 100%; margin: 0; table-layout: fixed; border-colla
 .mp-res-force { display: flex; align-items: center; gap: var(--ak-space-2); padding: var(--ak-space-2) var(--mp-pad) var(--ak-space-2) var(--ak-space-5); background: var(--ak-accent-2); color: var(--ak-accent-2-fg); font-size: var(--ak-fs-sm); line-height: 1.3; }
 .mp-res-force[hidden] { display: none; }
 .mp-res-force__s { flex: none; width: 18px; height: 18px; border-radius: 50%; background: var(--ak-accent-2-fg); color: var(--ak-accent-2); font: 800 var(--ak-fs-overline)/18px var(--ak-font-display); text-align: center; }   /* 游戏 head_bar 上的 S 圆标（Special）；黑圆黄字 = 系统的黑白反转，不做游戏那种同色深一档 */
-.mp-res-force__title { flex: none; white-space: nowrap; font-weight: 800; letter-spacing: .08em; }   /* 窄屏只让说明在自己那一栏里折行，「特别开放」不被 flex 挤成两行 */
+.mp-res-force__title { flex: none; white-space: nowrap; font-weight: 800; letter-spacing: var(--ak-tracking-caps); }   /* 窄屏只让说明在自己那一栏里折行，「特别开放」不被 flex 挤成两行 */
 .mp-res-force__text { min-width: 0; }
-.mp-res-force__text b { white-space: nowrap; font-family: var(--ak-font-label); font-variant-numeric: tabular-nums; }   /* 「10月20日 03:59」整块换行，不在日期和时刻之间断 */
+.mp-res-force__text b { white-space: nowrap; font-variant-numeric: tabular-nums; }   /* 「10月20日 03:59」整块换行，不在日期和时刻之间断 */
 .mp-res.is-open.is-force::before { background: var(--ak-accent-2); }
 .mp-res.is-open.is-force:hover { border-color: var(--ak-accent-2); }
 .mp-week__table td.force { background: var(--mp-force-muted); color: var(--mp-force-muted-fg); }
@@ -262,8 +262,8 @@ table.mp-week__table { width: 100%; margin: 0; table-layout: fixed; border-colla
 .mp-notes > li:first-child { border-top: 0; padding-top: 0; }
 .mp-notes > li:last-child { padding-bottom: 0; }
 .mp-notes .ak-icon { width: 18px; height: 18px; color: var(--ak-fg-muted); }
-.mp-notes__meta { font: 600 var(--ak-fs-xs)/1 var(--ak-font-label); letter-spacing: .04em; color: var(--ak-fg-muted); white-space: nowrap; }
-.mp-notes__meta b { color: var(--ak-fg); }
+.mp-notes__meta { font: 600 var(--ak-fs-xs)/1 var(--ak-font-body); font-variant-numeric: tabular-nums; color: var(--ak-fg-muted); white-space: nowrap; }
+.mp-notes__meta b { color: var(--ak-fg); }   /* 时间戳用正文字体 + 等宽数字（foundations/typography：Bender 只给时钟、倒计时这类独立读数） */
 .mp-notes a { color: var(--ak-link); }
 .mp-notes a:hover { color: var(--ak-link-hover); text-decoration: underline; text-underline-offset: 3px; }
 @media (max-width: 639px) { .mp-notes > li { grid-template-columns: 18px minmax(0, 1fr); } .mp-notes__meta { grid-column: 2; margin-top: calc(var(--ak-space-1) - var(--ak-space-3)); white-space: normal; } }
@@ -284,7 +284,7 @@ table.mp-week__table { width: 100%; margin: 0; table-layout: fixed; border-colla
 .mp-ops__cta { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--ak-space-1); width: var(--mp-op-min); box-sizing: border-box; padding: var(--ak-space-1); background: var(--ak-accent); color: var(--ak-accent-fg); text-decoration: none; text-align: center; position: relative; overflow: hidden; isolation: isolate; }
 .mp-ops__cta::after { content: ""; position: absolute; inset: 0; z-index: -1; background-image: radial-gradient(rgba(0,0,0,.35) 1.2px, transparent 1.4px); background-size: 6px 6px; -webkit-mask-image: linear-gradient(0deg, #000, transparent 60%); mask-image: linear-gradient(0deg, #000, transparent 60%); }
 .mp-ops__cta:hover { background: var(--ak-accent-hover); color: var(--ak-accent-fg); text-decoration: none; }
-.mp-ops__cta .ak-icon { width: 22px; height: 22px; }
+.mp-ops__cta .ak-icon { width: var(--ak-icon-md); height: var(--ak-icon-md); }   /* 图标只用 14 / 18 / 24 / 32 / 48 这几档（foundations/icons） */
 .mp-ops__cta b { font-size: var(--ak-fs-xs); line-height: 1.2; }
 .mp-ops__cta small { font: 700 var(--ak-fs-xs)/1 var(--ak-font-label); letter-spacing: var(--ak-tracking-caps); text-transform: uppercase; opacity: .75; }
 
@@ -323,7 +323,7 @@ table.mp-week__table { width: 100%; margin: 0; table-layout: fixed; border-colla
  *  与「色条 + 细框」的面板 / 消息同一语言；文字对比度不赌品牌色，亮暗都稳），悬停整块反转成品牌色实底。品牌色只出现在它自己的按钮上，不进设计令牌。
  *  现网是整块粉 / 整块青的实底：白字压 B 站粉只有 2.7:1，三块实底也会抢过整页的黑白青。 */
 .mp-brand { --_bg: var(--ak-bg-surface); --_fg: var(--ak-fg); --_bd: var(--ak-border-strong); border-left-width: 4px; border-image: linear-gradient(to right, var(--_brand) 4px, var(--_bd) 4px) 1 1 1 4; padding-left: 10px; }
-.mp-brand .ak-icon { width: 16px; height: 16px; color: var(--_brand); flex: none; }
+.mp-brand .ak-icon { width: 18px; height: 18px; color: var(--_brand); flex: none; }
 .mp-brand:hover { --_bg: var(--_brand); --_fg: #fff; --_bd: var(--_brand); border-image-source: linear-gradient(to right, var(--_brand) 4px, var(--_brand) 4px); }
 .mp-brand:hover .ak-icon { color: #fff; }
 .mp-brand--bilibili { --_brand: #FB7299; }   /* bilibili 粉 */
@@ -335,6 +335,7 @@ table.mp-week__table { width: 100%; margin: 0; table-layout: fixed; border-colla
 .mp-site__domains { display: flex; flex-direction: column; gap: var(--ak-space-2); margin-top: var(--ak-space-2); }
 .mp-site__domains code { font: 700 var(--ak-fs-body)/1.3 var(--ak-font-label); letter-spacing: .04em; background: none; padding: 0; border: 0; color: var(--ak-fg); }
 .mp-site__domains .ak-tag { margin-left: var(--ak-space-2); }
+.mp-site__domains .ak-tag--accent-soft { --_fg: var(--ak-fg); }   /* 「主要」点不了，字不用青色；浅色下 10px 的强调蓝压淡蓝底只有 2.9:1 */
 .mp-site__links { margin-top: var(--ak-space-2); }
 .mp-site__links > li + li { margin-top: var(--ak-space-2); }
 .mp-site__links a { display: inline-flex; align-items: center; gap: var(--ak-space-2); }
@@ -356,6 +357,7 @@ table.mp-week__table { width: 100%; margin: 0; table-layout: fixed; border-colla
 /* 窄于 360 的手机：排期表一列只有 20～23px，12px 的「今天」会折成两行；不折行，两边各探出 2px（邻格是空的） */
 @container mp-today (max-width: 319px) {
   .mp-week__table thead th.today { white-space: nowrap; text-indent: -2px; }
+  .mp-res .mp-res__name { max-width: none; overflow: visible; }   /* 四个字刚好 48px，差零点几像素就会被省略成「作战…」 */
 }
 /* 今日信息窄于 768px：标题 + 5 格 + 开关排不进一行（要 ~760px）。组标题挪到格子上面，开关跟第一个组标题同一行 */
 @container mp-today (max-width: 767px) {
@@ -386,6 +388,7 @@ table.mp-week__table { width: 100%; margin: 0; table-layout: fixed; border-colla
   .mp-nav__zh:lang(en) { font-size: var(--ak-fs-xs); letter-spacing: 0; }   /* 英文名最长 10 个字母（Operations），14px 要 ~78px，放不进 77px 的格子 */
   .mp-res-group { grid-template-columns: minmax(0, 1fr); }   /* 这两条与上面的容器查询重复，留给不支持容器查询的旧浏览器 */
   .mp-today__res > .mp-res-group:first-child .mp-res-row { margin-right: 0; }
+  .mp-support .ak-btn { min-height: 36px; }   /* 触控目标：小号按钮只给桌面 */
   /* 亮点干员：88px 的头像在 328px 宽里一行只放 3 个、右边空一截；改成一行等分，360–390 宽的手机一行 4 个，320 一行 3 个 */
   .mp-ops__group { width: 100%; }
   .mp-ops__row { display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--mp-op-min), 1fr)); }
@@ -402,6 +405,19 @@ table.mp-week__table { width: 100%; margin: 0; table-layout: fixed; border-colla
 @media (max-width: 359px) {
   /* 再窄（320）：今日开放的竖排小格 ~45 / ~58px 宽，12px 的「作战记录」「近卫 & 特种」放不下——名字降到 11px（中文小字下限 max(…, --ak-fs-cjk-min)，低分屏抬回 12）、格子不留左右内边距 */
   .mp-res__name { font-size: max(11px, var(--ak-fs-cjk-min)); }
+}
+
+/* ── 9. 强制色模式（Windows 高对比度）── */
+/* 系统抹掉底色和阴影，只靠底色表达的状态要改用系统色，同 forced-colors.css 的做法：开放日、今日开放的顶条、轮播指示条 */
+@media (forced-colors: active) {
+  .mp-res.is-open::before { forced-color-adjust: none; background: Highlight; }
+  .mp-week__table td { outline: 1px solid GrayText; outline-offset: -1px; }
+  .mp-week__table td.on:is(.on, .today, .force):is(.on, .today, .force),
+  .mp-week__table tr td.mp-week__always.mp-week__always { forced-color-adjust: none; background: Highlight; color: HighlightText; }
+  .mp-week__table thead th.today { text-decoration: underline; text-underline-offset: 4px; }
+  .mp-hero__dot::before { forced-color-adjust: none; background: Canvas; box-shadow: 0 0 0 1px CanvasText; }
+  .mp-hero__dot[aria-current="true"]::before { background: Highlight; }
+  .mp .mp-i { forced-color-adjust: none; background-color: CanvasText; }   /* 只在生成的微件里有：那边的图标是遮罩，颜色来自底色 */
 }
 </style>
 -->
