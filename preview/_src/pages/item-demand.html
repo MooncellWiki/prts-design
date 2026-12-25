@@ -26,7 +26,7 @@ cats: 材料
 
 /* ═══════════════════════════════════════════════════════════════════════════
    干员需求（prts-widgets 的 ItemDemand）。以下 .dm-* 是 Widget 自己的排布，.ak-* 是设计系统组件。
-   干员全部直接列出，不折叠、不分页；靠紧凑的格子控制长度。
+   干员默认直接列出，靠紧凑的格子控制长度；只有一档超过 60 人（技巧概要、模组数据块这类人人都用的道具）才先露三行，其余就地展开。不分页，也不在组件里另开滚动区。
    列数与窄屏由脚本量组件自己的宽度给（--dm-cols / .dm--narrow / .dm--tight），不用 @container：构建目标里还有不认它的浏览器。
    ═══════════════════════════════════════════════════════════════════════════ */
 .dm { border: 1px solid var(--ak-border); background: var(--ak-bg-surface); }
@@ -78,12 +78,26 @@ cats: 材料
 .dm-tier__each > .dm-part + .dm-part { margin-left: .7em; }
 .dm-part > b { font-weight: 600; font-variant-numeric: tabular-nums; color: var(--ak-fg-secondary); }
 .dm-op mark { background: var(--ak-mark-bg); color: inherit; }
+/* 长档收起：先露三整行，按钮写明还有多少人。收起的名单是 hidden="until-found"（同章节折叠 base/sections.css），Ctrl+F 照样找得到，命中即展开；不认它的浏览器由脚本写成普通 hidden。
+ *  展开后按钮吸在视口底部：名单有好几屏，不用翻到底才能收起。 */
+.dm-tier__list[hidden=""] { display: none; }
+.dm-more { all: unset; box-sizing: border-box; display: flex; align-items: center; gap: var(--ak-space-2); width: 100%; min-height: 36px; padding: 0 6px; font-size: var(--ak-fs-xs); font-weight: 600; color: var(--ak-link); background: var(--ak-bg-surface); cursor: pointer; }
+.dm-more::before { content: ""; flex: none; width: 10px; height: 10px; background: linear-gradient(currentColor, currentColor) center / 100% 2px no-repeat, linear-gradient(currentColor, currentColor) center / 2px 100% no-repeat; }
+.dm-more[aria-expanded="true"]::before { background-size: 100% 2px, 2px 0; }
+.dm-more[aria-expanded="true"] { position: sticky; bottom: 0; border-top: 1px solid var(--ak-border-subtle); }
+.dm-more:hover { background: var(--ak-bg-surface-2); text-decoration: underline; }
+.dm-more:focus-visible { outline: 2px solid var(--ak-focus); outline-offset: -2px; }
+.dm-tier { scroll-margin-top: var(--ak-header-h); }
+.dm-op { scroll-margin-block: calc(var(--ak-header-h) + 32px) 48px; }   /* 键盘逐个走时，别停在吸顶的档首或吸底的按钮后面 */
+@media (forced-colors: active) { .dm-more::before { forced-color-adjust: none; color: ButtonText; } }
+@media print { .dm-tier__list[hidden] { display: grid; content-visibility: visible; } .dm-more { display: none; } }
 /* 窄：用量改成一条横的档首，名单用满整宽 */
 .dm--narrow .dm-tier { grid-template-columns: minmax(0, 1fr); }
 .dm--narrow .dm-tier__head { z-index: 1; display: flex; align-items: baseline; gap: var(--ak-space-2); padding: 3px var(--ak-space-2); background: var(--ak-bg-surface-2); }
 .dm--narrow .dm-tier__n { font-size: var(--ak-fs-body); }
 .dm--narrow .dm-tier__body { padding: 2px 0; }
 .dm--narrow .dm-op { padding: 3px 2px 3px var(--ak-space-2); }
+.dm--narrow .dm-more { min-height: 44px; padding: 0 var(--ak-space-2); }
 /* 手机上排三列：头像 40，字小一档；更窄时放不下的用量落到下一行 */
 .dm--tight .dm-tier__body { padding-right: 2px; }
 .dm--tight .dm-op { --_a: 40px; gap: 4px; padding: 3px 0 3px 4px; }
@@ -156,7 +170,9 @@ cats: 材料
   const partsHtml = list => list.map(([label, n, shared]) => `<span class="dm-part">${label}${typeof n === 'string' ? ` <b>${n}</b>` : list.length > 1 ? ` <b>×${n}</b>` : ''}</span>${shared ? SHARED : ''}`).join('');
 
   /* ── 状态 ── */
-  const state = { item: DATA[0], ops: [], use: 'total', rarity: 0, q: '', cols: 6 };
+  const state = { item: DATA[0], ops: [], use: 'total', rarity: 0, q: '', cols: 6, open: new Set() };   // open：手动展开的长档（按用量记）
+  const FOLD = 60, PEEK = 3;   // 一档超过 60 人才收（三列的手机上约一屏），先露三整行；按人数定，转屏时不会一会儿收一会儿不收
+  const HIDDEN = 'onbeforematch' in document.body ? 'until-found' : '';
 
   /** 当前星级和搜索下的干员（不看用途：页签上的合计要按它算） */
   function matched() {
@@ -184,6 +200,16 @@ cats: 材料
       <span class="ak-avatar ak-r-avatar" data-rarity="${op.rarity}"><img src="${AVATAR}${op.id}.png" data-alt="${AVATAR}${op.id}_2.png" alt="" width="48" height="48" loading="lazy" decoding="async" referrerpolicy="no-referrer">${PROFS[op.prof] ? `<img class="dm-op__prof" src="assets/profession/icon_${op.prof.toLowerCase()}.png" alt="">` : ''}<span class="dm-op__stars ak-rarity" aria-hidden="true">${'<i></i>'.repeat(op.rarity)}</span></span>
       <span class="dm-op__text"><span class="dm-op__name">${nameHtml(op.name)}</span><span class="ak-sr-only">${STARS[op.rarity]}星${PROFS[op.prof] || ''}</span>${use || note ? `<span class="dm-op__use">${use}${note}</span>` : ''}</span></a></li>`;
   }
+  const moreText = (open, rest) => (open ? '收起' : `展开其余 ${rest} 名`);
+  /** 只改这一档的属性，不重排名单：焦点留在按钮上 */
+  function setOpen(tier, open) {
+    const btn = tier.querySelector('.dm-more'), rest = tier.querySelector('.dm-tier__list[id]');
+    state.open[open ? 'add' : 'delete'](+btn.dataset.more);
+    if (open) rest.removeAttribute('hidden'); else rest.setAttribute('hidden', HIDDEN);
+    btn.setAttribute('aria-expanded', open);
+    btn.textContent = moreText(open, btn.dataset.rest);
+    if (!open && tier.getBoundingClientRect().top < 0) tier.scrollIntoView({ block: 'start' });   // 从名单中间收起：回到这一档开头，不落到后面几档去
+  }
   function tierHtml({ n, ops }) {
     /* 一档里人人用法相同（技巧概要就是这样）→ 只在档首写一遍 */
     const sigs = new Set(ops.map(op => JSON.stringify(parts(op, state.use))));
@@ -191,9 +217,14 @@ cats: 材料
     const each = same ? parts(ops[0], state.use) : [];
     const eachHtml = each.length ? `<p class="dm-tier__each">${partsHtml(each)}</p>` : '';
     const showUse = !eachHtml && (state.use === 'total' || state.use === 'mastery');
+    /* 搜索时不收：名单已经按名字缩小了，再藏一截只会让人以为没找到 */
+    const fold = ops.length > FOLD && !state.q.trim(), open = state.open.has(n), peek = fold ? state.cols * PEEK : ops.length;
+    const listHtml = (list, attrs = '') => `<ul class="dm-tier__list"${attrs}>${list.map(op => opHtml(op, showUse)).join('')}</ul>`;
+    const restHtml = fold ? `${listHtml(ops.slice(peek), ` id="dm-rest-${n}"${open ? '' : ` hidden="${HIDDEN}"`}`)}
+      <button type="button" class="dm-more" data-more="${n}" data-rest="${ops.length - peek}" aria-expanded="${open}" aria-controls="dm-rest-${n}">${moreText(open, ops.length - peek)}</button>` : '';
     return `<section class="dm-tier" aria-label="每人 ${n} 个，${ops.length} 名干员">
       <div class="dm-tier__head" aria-hidden="true"><span class="dm-tier__n"><small>×</small>${n}</span><span class="dm-tier__ops">${ops.length} 名</span></div>
-      <div class="dm-tier__body">${eachHtml}<ul class="dm-tier__list">${ops.map(op => opHtml(op, showUse)).join('')}</ul></div></section>`;
+      <div class="dm-tier__body">${eachHtml}${listHtml(ops.slice(0, peek))}${restHtml}</div></section>`;
   }
   function renderList() {
     const ops = matched(), list = tiers(ops);
@@ -238,8 +269,9 @@ cats: 材料
 
   /* ── 交互 ── */
   root.addEventListener('click', e => {
-    const use = e.target.closest('[data-use]'), reset = e.target.closest('[data-reset]');
-    if (use) { state.use = use.dataset.use; renderList(); }
+    const use = e.target.closest('[data-use]'), reset = e.target.closest('[data-reset]'), more = e.target.closest('[data-more]');
+    if (use) { state.use = use.dataset.use; state.open.clear(); renderList(); }
+    else if (more) setOpen(more.closest('.dm-tier'), more.getAttribute('aria-expanded') !== 'true');
     else if (reset) {
       if (reset.dataset.reset === 'filter') { state.use = 'total'; state.rarity = 0; root.querySelector('select').value = '0'; }
       else { state.q = ''; root.querySelector('input').value = ''; }
@@ -251,6 +283,7 @@ cats: 材料
     if (e.target.matches('select')) state.rarity = +e.target.value; else state.q = e.target.value;
     renderList();
   });
+  root.addEventListener('beforematch', e => setOpen(e.target.closest('.dm-tier'), true));   // Ctrl+F 命中收起的干员
   root.addEventListener('error', e => {   // 升变阿米娅只有 _2 的头像；再取不到就只留稀有度底色
     const img = e.target;
     if (!(img instanceof HTMLImageElement)) return;
@@ -258,11 +291,12 @@ cats: 材料
   }, true);
 
   function measure() {
-    const w = root.clientWidth, narrow = w < 560, room = narrow ? w : w - 66;
+    const w = root.clientWidth, narrow = w < 560, room = narrow ? w : w - 66, before = state.cols;
     state.cols = Math.max(2, Math.floor(room / (narrow ? 110 : 150)));   // 150：48 的头像 + 六个字的名字不折行；各档同一套列，上下对齐
     root.classList.toggle('dm--narrow', narrow);
     root.classList.toggle('dm--tight', narrow && state.cols > 2);
     root.style.setProperty('--dm-cols', state.cols);
+    if (state.cols !== before && root.querySelector('.dm-list')) renderList();   // 露出的总是整行
   }
 
   /* ── 预览控制 ── */
@@ -270,7 +304,7 @@ cats: 材料
   itemSel.innerHTML = DATA.map(d => `<option>${esc(d.name)}</option>`).join('');
   function load(name) {
     const d = DATA.find(x => x.name === name) || DATA[0];
-    Object.assign(state, { item: d, ops: toOperators(d.demand), use: 'total', rarity: 0, q: '' });
+    Object.assign(state, { item: d, ops: toOperators(d.demand), use: 'total', rarity: 0, q: '', open: new Set() });
     itemSel.value = d.name;
     document.querySelector('#firstHeading').firstChild.nodeValue = d.name;
     document.getElementById('demo-head').innerHTML = `<span class="ak-item ak-item--lg ak-item--bare" data-rarity="${d.rarity + 1}"><img src="assets/item/${d.itemId}.png" alt=""></span><div><p>${esc(d.usage)}</p><p>${esc(d.desc)}</p></div>`;
