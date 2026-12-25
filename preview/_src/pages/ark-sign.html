@@ -607,7 +607,7 @@ lastmod: 2026年12月25日 (五) 21:00
   function measure() {
     const w = root.clientWidth, narrow = w < 640;
     root.classList.toggle('as--narrow', narrow);
-    root.style.setProperty('--as-cols', Math.max(2, Math.floor((w - 12) / (narrow ? 158 : 168))));
+    root.style.setProperty('--as-cols', narrow ? 2 : Math.max(2, Math.floor((w - 12) / 168)));
     const view = $('as-view'), pad = parseFloat(getComputedStyle(view).paddingLeft) * 2, banner = $('as-banner').offsetWidth;
     /* 最小缩到 0.3（手机上六名干员正好看全），再多就横向滚动 */
     $('as-fit').style.setProperty('--as-w', banner);

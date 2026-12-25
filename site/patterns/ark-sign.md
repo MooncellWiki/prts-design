@@ -47,7 +47,7 @@ title: 签名生成
 
 ## 窄屏
 
-组件窄于 640px 时，各行的标签移到控件上方，名单排两列。六名干员的横幅在手机上正好看全，再多就在预览区里横向滚动。
+组件窄于 640px 时，各行的标签移到控件上方，名单固定排两列（≥ 640px 时按组件宽度自适应列数）。六名干员的横幅在手机上正好看全，再多就在预览区里横向滚动。
 
 ## 现网对照
 
@@ -63,7 +63,8 @@ title: 签名生成
 
 ## 实现时留意
 
-- **导出**：截 `.charSignInner` 本身，不要截外层的 `.as-fit`。snapdom 的 `download()` 固定按 1 倍屏输出，像素数与提示里写的一致；`toPng()` 默认会再乘上屏幕的 `devicePixelRatio`。
+- **导出**：截 `.charSignInner` 本身，不要截外层的 `.as-fit`；预览缩放的 `transform` 放在中间包裹层上，避免 snapdom 把根节点的 `transform` 算进导出尺寸。用 `dpr: 1`（如 `toBlob({ format: 'png', dpr: 1 })` 或 `download()`）固定按 1 倍屏输出，像素数与提示里写的一致（`toPng()` 默认会再乘 `devicePixelRatio`）；导出前先结束横幅内的增删/排序过渡并在导出期间锁定编辑操作。
+- **盒模型隔离**：`.charSignInner` 恢复 `content-box` 的规则特指度需高于外围的 `border-box` 重置，避免打包后 CSS 顺序覆盖博士等级圆圈等元素尺寸。
 - **重新导入**：现网的 `importSKLandOperatorData` 每次都清空 `selected`，并跳回官服角色。改成先看当前 `uid` 在不在新的 `bindingList` 里，在就继续用它。
 - **头像文件名**：默认服装（`skinId` 以 `#1` 结尾）的头像没有 `_1` 后缀，半身像有。
 - **防盗链**：`static.prts.wiki` 会拒绝站外来源，设计稿里的图片加了 `referrerpolicy="no-referrer"`；prts.wiki 站内不受影响。
