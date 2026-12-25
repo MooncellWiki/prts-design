@@ -1,0 +1,622 @@
+<!--page
+order: 7
+nav: 签名生成（工具页）
+title: 签名生成 - PRTS · 工具页样例
+h1: 签名生成
+h1en: Signature
+indicators: <span class="ak-tag ak-tag--sm ak-tag--outline ak-tag--label">设计稿</span>
+actions: <li id="ca-watch"><a href="#" title="将本页面加入监视列表"><svg class="ak-icon"><use href="#i-star"/></svg><span>监视</span></a></li>
+toc: false
+lastmod: 2026年12月25日 (五) 21:00
+-->
+<!--head
+<script src="vendor/ark-sign/data.js"></script>   <!-- 虚构的玩家数据，字段同森空岛接口；生产环境 = Widget 用凭证向森空岛查询 -->
+<style>
+/* ── 0. 页面级：无目录页补丁（同 recruit.html），以及只属于这份预览的东西 ── */
+.ak-local-nav__toc { display: none; }
+.catlinks:has(.mw-normal-catlinks > ul:empty) { display: none; }
+@media (max-width: 639px) { .ak-body { padding-left: var(--ak-space-3); padding-right: var(--ak-space-3); } }
+.demo-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ak-space-2) var(--ak-space-4); margin: 0 0 var(--ak-space-5); padding: var(--ak-space-2) var(--ak-space-3); border: 1px dashed var(--ak-border-strong); font-size: var(--ak-fs-xs); color: var(--ak-fg-muted); }
+.demo-bar__field { display: flex; align-items: center; gap: var(--ak-space-2); }
+.demo-bar .ak-select { width: auto; }
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   签名生成（prts-widgets 的 ArkSign）。以下 .as-* 是 Widget 自己的排布，.ak-* 是设计系统组件。
+   横幅一直在最上面，下面是设置行（没导入时是导入表单，占同一个位置），再下面是选择干员。
+   窄屏由脚本量组件自己的宽度给（.as--narrow），不用 @container：构建目标里还有不认它的浏览器。
+   ═══════════════════════════════════════════════════════════════════════════ */
+.as { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ak-space-4); }
+.as *, .as *::before, .as *::after, .as-dialog *, .as-dialog *::before, .as-dialog *::after { box-sizing: border-box; }
+.as [hidden] { display: none !important; }
+.as p, .as ol, .as ul { margin: 0; padding: 0; list-style: none; }
+.as .ak-icon, .as-dialog .ak-icon { width: 14px; height: 14px; }
+
+/* ── 1. 导入：没导入时占着设置行的位置，行的排法、左缘都相同，导入前后版面不跳；「重新导入」把同一份表单放进对话框 ── */
+.as-redo > .ak-dialog__body { padding: 0; }
+.as-redo .as-row:first-child { border-top: 0; }
+.as-import a { color: var(--ak-link); text-decoration: underline; text-underline-offset: 2px; }
+.as-steps { counter-reset: as-step; }
+.as-steps > li { position: relative; padding: 0 0 var(--ak-space-3) 34px; font-size: var(--ak-fs-sm); line-height: 1.6; counter-increment: as-step; }
+.as-steps > li::before { content: counter(as-step); position: absolute; left: 0; top: 0; display: grid; place-items: center; width: 22px; height: 22px; background: var(--ak-bg-inverse); color: var(--ak-fg-inverse); font: 700 13px/1 var(--ak-font-label); }
+.as-steps > li:last-child { padding-bottom: 0; }
+.as-import .as-more { font-size: inherit; }
+.as-cmd { display: flex; width: fit-content; max-width: 100%; margin-top: 6px; border: 1px solid var(--ak-border-strong); background: var(--ak-bg-surface); }
+.as-cmd > code { flex: 1; min-width: 0; padding: 6px 10px; overflow-x: auto; border: 0; background: none; color: var(--ak-fg); font: 12px/1.5 var(--ak-font-mono); white-space: nowrap; scrollbar-width: none; }
+.as-cmd > .ak-btn { flex: none; border-width: 0 0 0 1px; }
+
+/* ── 2. 工作台：横幅预览 + 四行设置。操作紧跟着它的控件，左缘对齐 ── */
+.as-work { border: 1px solid var(--ak-border); background: var(--ak-bg-surface); }
+.as-view { position: relative; padding: var(--ak-space-5); overflow-x: auto; background-color: var(--ak-bg-inset); }
+.as-view__tag { position: absolute; left: 0; top: 0; z-index: 1; }
+/* 横幅永远按 1× 排版（高 300），这里只用 transform 缩小着看：预览与导出是同一份排版；手机上导出的图也不会变小 */
+.as-fit { width: calc(var(--as-w, 1000) * var(--as-fit, 1) * 1px); height: calc(300px * var(--as-fit, 1)); margin: 0 auto; }
+.as-fit > .charSignInner { width: max-content; margin: 0; transform: scale(var(--as-fit, 1)); transform-origin: 0 0; user-select: none; }
+/* 导出尺寸不占版面，同干员模型的导出按钮：放在滑杆和「生成图片」的 data-ak-tip 里 */
+.as-scale { display: flex; align-items: center; gap: var(--ak-space-3); margin-right: 6px; }
+.as-scale__bar { display: flex; flex: 1 1 auto; min-width: 0; }   /* 提示挂在这一层，只包滑杆：居中以轨道为准，不把右边的倍数算进去 */
+.as-scale__bar[data-ak-tip]:is(:active, .is-adjusting)::after { opacity: 1; transform: translate(-50%, 0); max-width: calc(100vw - 32px); padding: 5px 8px; }   /* 拖出控件范围时提示不消失；触屏拖滑杆没有 :hover，靠 .is-adjusting（脚本在数值变化时加，停手 1.2 秒后撤） */
+/* 清晰度滑杆：轨道仍画 4px，可点的高度撑到 24px；走过的一段填主色（--as-p = 0–1，由脚本写），其余用深一档的边框色，压在工具栏底色上才看得见 */
+.as-scale__bar > .ak-slider { flex: 1 1 auto; width: 200px; min-width: 0; height: 24px; margin: 0; cursor: pointer; --_to: calc(8px + (100% - 16px) * var(--as-p, 0));
+  background: linear-gradient(to right, var(--ak-accent) var(--_to), var(--ak-border-strong) var(--_to)) center / 100% 4px no-repeat; }
+.as-scale__bar > .ak-slider:focus-visible { outline-offset: 2px; }
+@media (forced-colors: active) { .as-scale__bar > .ak-slider { background-image: linear-gradient(CanvasText, CanvasText); } }
+.as-scale__n { flex: none; min-width: 2em; font-size: var(--ak-fs-body); }
+.as-row { display: grid; grid-template-columns: 96px minmax(0, 1fr); align-items: center; border-top: 1px solid var(--ak-border); }
+.as-row__label { padding-left: var(--ak-space-4); font-weight: 600; font-size: var(--ak-fs-sm); line-height: 1.4; color: var(--ak-fg-secondary); }
+.as-row__body { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; padding: var(--ak-space-2) var(--ak-space-4) var(--ak-space-2) 0; }
+.as-row .ak-input { flex: 1 1 280px; max-width: 520px; }
+.as-row .ak-help { margin-left: 6px; }
+.as-row .ak-help:empty { display: none; }
+.as-row .ak-help.is-over { color: var(--ak-warning); }
+.as-row .as-row__msg { flex: 1 1 100%; margin: 0; }
+.as-row--top { align-items: start; }   /* 内容不止一行：标签对齐第一行 */
+.as-row--top > .as-row__label { padding-top: 16px; }
+.as-row__body--how { display: block; padding-block: 15px; }
+.as-row__body--how > .ak-help { margin: var(--ak-space-3) 0 0; }
+.as-row .ak-chip { height: 30px; }
+.as-row .ak-select { width: auto; max-width: 100%; }
+.as-row__note { margin-left: 6px; font-size: var(--ak-fs-xs); color: var(--ak-fg-muted); }
+.as .ak-chip:focus-visible { outline: 2px solid var(--ak-focus); outline-offset: 2px; }
+
+/* ── 3. 横幅本体（= 导出的图）：样式不改 ──
+ *  结构、类名和下面的规则逐条取自 prts-widgets 的 src/widgets/ArkSign/index.vue，只在前面加了 .charSignInner 作限定（原来靠 Vue 的 scoped）。
+ *  不套设计系统的组件和配色。开头两条是撤掉外围的 border-box 和皮肤的 img 限宽，让它回到原来的盒模型。 */
+.charSignInner, .charSignInner *, .charSignInner *::before, .charSignInner *::after { box-sizing: content-box; }
+.charSignInner img { max-width: initial; }
+.charSignInner .ghost { opacity: 0.7; background: #c8ebfb; border: 3px solid #0c93d6; box-sizing: border-box; }
+.charSignInner .signContainer { max-width: inherit !important; display: flex; justify-content: start; }
+.charSignInner .signContainer-inner { display: flex; justify-content: start; flex-wrap: nowrap; }
+.charSignInner .charSignItem { width: calc(var(--charSize) * 10); height: calc(var(--charSize) * 26.3); position: relative; margin: calc(var(--charSize) * 0.5); background-color: #313131; }
+.charSignInner .charSignItem .charImg { width: 100%; position: absolute; top: 0; left: 0; }
+.charSignInner .charSignItem .mask { width: 100%; height: 40%; z-index: 1; position: absolute; right: 0; bottom: calc(var(--charSize) * 6); background-image: linear-gradient(to top, rgba(49, 49, 49, 1) 10%, rgba(49, 49, 49, 0) 90%); background-repeat: no-repeat; background-position: bottom; background-size: 110% 110%; }
+.charSignInner .charSignItem .bottomWrapper { position: absolute; right: 0; bottom: calc(var(--charSize) * 6.1); z-index: 2; width: 100%; height: calc(var(--charSize) * 3); display: flex; justify-content: space-between; align-items: center; box-sizing: border-box; padding: 0 calc(var(--charSize) * 0.8); }
+.charSignInner .charSignItem .bottomWrapper .level { width: calc(var(--charSize) * 3); height: calc(var(--charSize) * 3); font-size: calc(var(--charSize) * 1.4); line-height: calc(var(--charSize) * 1.4); color: #ffffff; border-radius: 999px; background-color: #242424; text-align: center; }
+.charSignInner .charSignItem .bottomWrapper .level::before { content: "LV"; width: 100%; font-size: calc(var(--charSize) * 1); line-height: calc(var(--charSize) * 1); color: #ffffff; text-align: center; }
+.charSignInner .charSignItem .bottomWrapper img { width: calc(var(--charSize) * 2.4); height: calc(var(--charSize) * 2.4); }
+.charSignInner .charSignItem .eliteWrapper { position: absolute; right: 0; bottom: calc(var(--charSize) * 8); z-index: 2; width: 100%; display: flex; justify-content: center; box-sizing: border-box; }
+.charSignInner .charSignItem .eliteWrapper .eliteInner { width: calc(var(--charSize) * 4.4); }
+.charSignInner .charSignItem .topWrapper { position: absolute; left: 0; top: calc(var(--charSize) * 0.5); z-index: 2; width: 100%; height: calc(var(--charSize) * 2); display: flex; justify-content: start; align-items: center; box-sizing: border-box; padding: 0 calc(var(--charSize) * 0.5); }
+.charSignInner .charSignItem .topWrapper .professionIcon { width: calc(var(--charSize) * 2); height: calc(var(--charSize) * 2); }
+.charSignInner .charSignItem .topWrapper .rarityIcon { width: auto; height: calc(var(--charSize) * 1.6); }
+.charSignInner .charSignItem .skillWrapper { position: absolute; bottom: calc(var(--charSize) * 1.5); right: 0; width: 100%; z-index: 2; height: calc(var(--charSize) * 4); display: flex; justify-content: center; align-items: center; }
+.charSignInner .charSignItem .skillWrapper .skillIcon .skillImg { width: calc(var(--charSize) * 4); height: calc(var(--charSize) * 4); }
+.charSignInner .charSignItem .skillIcon .equipBg { width: 100%; height: 100%; }
+.charSignInner .charSignItem .skillIcon .equipIcon { position: absolute; top: 0; left: 0; display: flex; justify-content: center; align-items: center; width: 100%; height: 100%; }
+.charSignInner .charSignItem .skillWrapper .skillIcon { width: calc(var(--charSize) * 4); height: calc(var(--charSize) * 4); position: relative; margin: 0 calc(var(--charSize) * 0.3); }
+.charSignInner .charSignItem .skillWrapper .skillIcon .skillRank { position: absolute; top: 0; left: 0; background-color: #000; width: calc(var(--charSize) * 1); height: calc(var(--charSize) * 1); color: #ffffff; font-size: calc(var(--charSize) * 1); line-height: calc(var(--charSize) * 1); display: flex; justify-content: center; align-items: center; }
+.charSignInner { --charSize: 10px; width: auto; height: calc(var(--charSize) * 30); background-image: linear-gradient(to right, #313131, #1d1d1d 50%); display: flex; justify-content: center; margin: auto; position: relative; }
+.charSignInner .leftWrapper { width: calc(var(--charSize) * 30); height: 100%; display: flex; flex-direction: column; position: relative; overflow: hidden; }
+.charSignInner .middleWrapper { position: relative; height: 100%; display: flex; align-items: center; }
+.charSignInner .middleInner { height: 80%; width: calc(var(--charSize) * 0.5); background-color: #181818; }
+.charSignInner .logoBg { position: absolute; z-index: 0; top: calc(var(--charSize) * -9); left: calc(var(--charSize) * -18); }
+.charSignInner .logoBg img { width: calc(var(--charSize) * 40); opacity: 0.1; }
+.charSignInner .avatarWrapper { z-index: 1; width: 100%; height: calc(var(--charSize) * 13); display: flex; justify-content: center; margin-top: calc(var(--charSize) * 4); }
+.charSignInner .avatar { width: calc(var(--charSize) * 13); height: calc(var(--charSize) * 13); border: 1px solid #f5f5f5; box-sizing: border-box; background-color: rgba(255, 255, 255, 0.1); position: relative; }
+.charSignInner .doctorLevel { position: absolute; top: 0; left: 0; transform: translate(-50%, -50%); background-color: #313131; width: calc(var(--charSize) * 4); height: calc(var(--charSize) * 4); border: 2px solid #f0bc02; border-radius: 999px; display: flex; justify-content: center; }
+.charSignInner .doctorLevelText { font-size: calc(var(--charSize) * 2); color: #f5f5f5; transform: translateY(-5%); white-space: nowrap; overflow-wrap: normal; }
+.charSignInner .doctorLevel::after { content: "LV"; font-size: calc(var(--charSize) * 1); color: #f5f5f5; position: absolute; bottom: 0; left: 0; text-align: center; width: 100%; }
+.charSignInner .codeNameWrapper { z-index: 1; width: 100%; display: flex; justify-content: center; height: calc(var(--charSize) * 3); margin-top: calc(var(--charSize) * 2); }
+.charSignInner .codeName { display: flex; justify-content: start; align-items: center; --borderColor: rgba(255, 255, 255, 0.8); }
+.charSignInner .server { width: calc(var(--charSize) * 3); height: calc(var(--charSize) * 3); border: 1px solid var(--borderColor); box-sizing: border-box; font-size: 0; }
+.charSignInner .codeNameTextWrapper { height: calc(var(--charSize) * 3); background-image: linear-gradient(to right, var(--borderColor) 20%, transparent 80%); background-repeat: no-repeat; background-position: left; background-size: 110% 110%; position: relative; display: flex; justify-content: center; align-items: center; }
+.charSignInner .codeNameTextInner { width: 100%; height: calc(100% - 2px); background-image: linear-gradient(to right, #262626 20%, #292929 80%); background-repeat: no-repeat; background-position: left; background-size: 110% 110%; padding: 0 calc(var(--charSize) * 1); color: #f5f5f5; font-size: calc(var(--charSize) * 1.6); line-height: calc(var(--charSize) * 3 - 2px); box-sizing: border-box; white-space: nowrap; }
+.charSignInner .SignWrapper { width: 100%; display: flex; justify-content: center; margin-top: calc(var(--charSize) * 1.5); }
+.charSignInner .SignText { max-width: 90%; background-color: rgba(255, 255, 255, 0.2); padding: calc(var(--charSize) * 0.8) calc(var(--charSize) * 1.5); border-radius: calc(var(--charSize) * 0.5); color: #f5f5f5; font-size: calc(var(--charSize) * 1.2); box-sizing: border-box; }
+.charSignInner .rightWrapper { display: flex; justify-content: center; align-items: center; padding: 0 calc(var(--charSize) * 2) 0 calc(var(--charSize) * 1.5); }
+.charSignInner .circlePoint { position: absolute; top: 0; right: 0; }
+.charSignInner .circlePoint img { height: calc(var(--charSize) * 30); width: calc(var(--charSize) * 30); }
+.as-work .charSignItem { cursor: grab; touch-action: pan-x pan-y; }
+
+/* ── 4. 选择干员 ── */
+.as-pick { border: 1px solid var(--ak-border); background: var(--ak-bg-surface); }
+/* 已选：吸在页眉下，翻长名单时一直看得见选了谁、什么顺序。拖动或方向键调整 */
+.as-tray { position: sticky; top: var(--ak-header-h); z-index: 3; display: flex; align-items: center; gap: var(--ak-space-3); min-height: 60px; padding: 0 var(--ak-space-4); border-bottom: 1px solid var(--ak-border); background: var(--ak-bg-surface-2); font-size: var(--ak-fs-sm); }
+.as-tray__n { flex: none; font-weight: 700; font-variant-numeric: tabular-nums; }
+.as-tray__list { display: flex; flex: 0 1 auto; gap: 6px; min-width: 0; overflow-x: auto; scrollbar-width: thin; }
+.as .as-tray__list { padding: 8px 2px; }
+.as-tray__item { position: relative; flex: none; width: 44px; height: 44px; }
+.as-tray__item > .as-tray__op { all: unset; display: block; width: 44px; height: 44px; overflow: hidden; background: var(--ak-r) var(--ak-r-fade); cursor: grab; touch-action: pan-x pan-y; }
+.as-tray__op > img { display: block; width: 100%; height: 100%; pointer-events: none; }
+.as-tray__op:focus-visible { outline: 2px solid var(--ak-focus); outline-offset: 1px; }
+.as-tray__item.is-drag { opacity: .5; }
+.as-tray__x { all: unset; box-sizing: border-box; position: absolute; right: 0; top: 0; display: grid; place-items: center; width: 18px; height: 18px; background: rgba(0, 0, 0, .78); color: #fff; cursor: pointer; }
+.as-tray__x > .ak-icon { width: 10px; height: 10px; }
+.as-tray__x:hover { background: var(--ak-red-600); }
+@media (hover: hover) { .as-tray__x { opacity: 0; } .as-tray__item:hover > .as-tray__x { opacity: 1; } }
+.as-tray__hint { flex: none; font-size: var(--ak-fs-xs); color: var(--ak-fg-muted); }
+.as-tray > .ak-btn { flex: none; }
+.as-is-dragging, .as-is-dragging * { cursor: grabbing !important; }
+
+.as-filter { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ak-space-2) var(--ak-space-3); padding: 10px var(--ak-space-4); border-bottom: 1px solid var(--ak-border); }
+.as-profs { display: flex; }
+.as-profs > button { all: unset; box-sizing: border-box; display: grid; place-items: center; width: 36px; height: 34px; border: 1px solid var(--ak-border-strong); background: var(--ak-bg-surface); color: var(--ak-fg-muted); font-size: var(--ak-fs-xs); cursor: pointer; }
+.as-profs > button + button { margin-left: -1px; }
+.as-profs > button:first-child { width: 48px; }
+.as-profs > button:hover { color: var(--ak-fg); background: var(--ak-bg-hover); }
+.as-profs > button[aria-pressed="true"] { position: relative; border-color: var(--ak-accent); background: var(--ak-accent); color: var(--ak-accent-fg); }
+.as-profs > button:focus-visible { z-index: 1; outline: 2px solid var(--ak-focus); outline-offset: 2px; }
+/* 职业线稿当遮罩、颜色跟文字走，同干员一览 */
+.as-ico { width: 20px; height: 20px; background: currentColor; -webkit-mask: var(--_i) center / contain no-repeat; mask: var(--_i) center / contain no-repeat; }
+.as-filter .ak-select { width: auto; }
+.as-sort { display: flex; }
+.as-sort > .ak-btn { margin-left: -1px; padding: 0 var(--ak-space-3); font-weight: 500; }
+.as-filter > .ak-search { flex: 1 1 160px; min-width: 0; }
+
+/* 一格同「干员需求」：头像 48 + 名字 + 一行读数。读数跟着排序走，按什么排就写什么 */
+.as-list { display: grid; grid-template-columns: repeat(var(--as-cols, 6), minmax(0, 1fr)); gap: 2px; }
+.as .as-list { padding: 6px; }
+.as-op { all: unset; box-sizing: border-box; position: relative; display: flex; align-items: center; gap: var(--ak-space-2); width: 100%; min-height: 56px; padding: 4px 4px 4px 6px; cursor: pointer; }
+.as-op:hover { background: var(--ak-bg-hover); }
+.as-op:focus-visible { outline: 2px solid var(--ak-focus); outline-offset: -2px; }
+.as-op > .ak-avatar { --_s: 48px; border: 0; }
+.as-op__prof { position: absolute; left: 0; top: 0; width: 16px !important; height: 16px !important; }
+.as-op__stars { position: absolute; right: 0; bottom: 0; box-sizing: content-box !important; padding: 1px; background: rgba(0, 0, 0, .6); font-size: 6.5px; }
+.as-op__text { min-width: 0; line-height: 1.3; }
+.as-op__name { display: block; font-size: var(--ak-fs-sm); font-weight: 600; overflow-wrap: anywhere; }
+.as-op__val { display: block; font-size: var(--ak-fs-xs); font-variant-numeric: tabular-nums; color: var(--ak-fg-muted); white-space: nowrap; }
+.as-op mark { background: var(--ak-mark-bg); color: inherit; }
+/* 选中：淡青底 + 描边 + 头像上的次序号，不只靠颜色 */
+.as-op[aria-pressed="true"] { background: var(--ak-accent-subtle); box-shadow: inset 0 0 0 2px var(--ak-accent); }
+.as-op__no { position: absolute; right: 0; top: 0; min-width: 18px; height: 18px; padding: 0 4px; background: var(--ak-accent); color: var(--ak-accent-fg); font: 700 12px/18px var(--ak-font-body); font-variant-numeric: tabular-nums; text-align: center; }
+.as-op__no:empty { display: none; }
+.as-pick .ak-empty { border: 0; font-size: var(--ak-fs-sm); }
+
+/* ── 5. 对话框：图示与结果 ── */
+.as-shots { display: grid; gap: var(--ak-space-5); }
+.as-shots figure { margin: 0; }
+.as-shots figcaption { margin-bottom: var(--ak-space-2); font-size: var(--ak-fs-sm); line-height: 1.6; }
+.as-shots img { display: block; width: 100%; height: auto; border: 1px solid var(--ak-border); }
+.as-result { overflow-x: auto; background: var(--ak-bg-inset); }
+.as-result__note { margin: var(--ak-space-3) 0 0; font-size: var(--ak-fs-sm); color: var(--ak-fg-muted); }
+
+/* ── 6. 窄屏（组件窄于 640） ── */
+.as--narrow .as-view { padding: var(--ak-space-3); }
+.as--narrow .as-view__tag { top: auto; bottom: 0; }   /* 手机上留白窄，左上角会压住等级；左下角是横幅的空处 */
+.as--narrow .ak-input { font-size: 16px; }   /* iOS 聚焦小于 16px 的输入框会放大页面 */
+.as--narrow .as-scale { flex: 1 1 0; min-width: 0; }
+.as--narrow .as-row .ak-select { flex: 1 1 164px; min-width: 0; }   /* 「名字#0001 · 官服」放得下；再窄时干员数落到下一行 */
+.as--narrow #as-again { padding: 0 10px; }
+.as--narrow .as-row__note { margin-left: 0; }
+.as--narrow .as-row { grid-template-columns: minmax(0, 1fr); }
+.as--narrow .as-row__label { padding: 10px var(--ak-space-3) 0; }
+.as--narrow .as-row__body { padding: 6px var(--ak-space-3) 10px; }
+.as--narrow .as-row .ak-input { flex-basis: 100%; }
+.as--narrow .as-work #as-cred { flex-basis: 164px; }   /* 与「导入数据」同一行，同导入后的下拉 + 「重新导入」 */
+.as--narrow .as-row .ak-help { margin-left: 0; }
+.as--narrow .as-tray { gap: var(--ak-space-2); padding: 0 var(--ak-space-3); }
+.as--narrow .as-tray__hint { display: none; }
+.as--narrow .as-tray.is-empty .as-tray__hint { display: block; }
+.as--narrow .as-filter { padding: var(--ak-space-2) var(--ak-space-3); gap: var(--ak-space-2); }
+.as--narrow .as-profs { flex: 1 1 100%; }
+.as--narrow .as-profs > button { flex: 1 1 0; width: auto; height: 38px; }
+.as--narrow .as-filter > .ak-select, .as--narrow .as-sort { flex: 1 1 0; min-width: 0; }
+.as--narrow .as-sort > .ak-select { flex: 1; min-width: 0; }
+.as--narrow .as-filter > .ak-search { flex: 1 1 100%; }
+.as--narrow .as-list { padding: 4px; }
+</style>
+-->
+<div class="demo-bar ak-not-prose" role="group" aria-label="预览控制">
+  <span>预览控制，不属于组件</span>
+  <label class="demo-bar__field">状态 <select class="ak-select ak-select--sm" id="demo-state">
+    <option value="ready">已导入，选了六名</option><option value="empty">已导入，还没选</option><option value="new">未导入</option><option value="loading">导入中</option><option value="format">凭证格式不对</option><option value="denied">森空岛拒绝</option><option value="unbound">没有绑定角色</option>
+  </select></label>
+</div>
+
+<div class="as ak-not-prose" id="as">
+
+  <!-- 重新导入：脚本把下面的导入表单挪进来。生产环境 = 同一个表单组件用在两处 -->
+  <dialog class="ak-dialog as-dialog as-redo" id="as-redo" aria-labelledby="as-redo-title">
+    <div class="ak-dialog__head"><div class="ak-dialog__title" role="heading" aria-level="2" id="as-redo-title">重新导入</div><button type="button" class="ak-btn ak-btn--ghost ak-btn--icon ak-btn--sm" data-dialog-close aria-label="关闭"><svg class="ak-icon"><use href="#i-x"/></svg></button></div>
+    <div class="ak-dialog__body" id="as-redo-body"></div>
+  </dialog>
+
+  <!-- 2. 工作台 -->
+  <section class="as-work" aria-label="横幅">
+    <div class="as-view ak-bg-dots" id="as-view">
+      <span class="as-view__tag ak-tag" id="as-sample">示例</span>
+      <div class="as-fit" id="as-fit">
+        <!-- 横幅：结构同 ArkSign/index.vue 的 .charSignInner，不改 -->
+        <div class="charSignInner" id="as-banner" role="img">
+          <div class="circlePoint"><img src="https://static.prts.wiki/charinfo/img/skland/rightPoint.png" alt="" referrerpolicy="no-referrer"></div>
+          <div class="leftWrapper">
+            <div class="logoBg"><img src="https://static.prts.wiki/charinfo/img/skland/Logo_rhodesBlack.png" alt="" referrerpolicy="no-referrer"></div>
+            <div class="avatarWrapper"><div class="avatar"><img id="as-avatar" width="100%" alt=""><div class="doctorLevel"><div class="doctorLevelText" id="as-lv"></div></div></div></div>
+            <div class="codeNameWrapper"><div class="codeName"><div class="server" id="as-server"><img width="100%" alt="" referrerpolicy="no-referrer"></div><div class="codeNameTextWrapper"><div class="codeNameTextInner" id="as-name"></div></div></div></div>
+            <div class="SignWrapper"><div class="SignText" id="as-sign"></div></div>
+          </div>
+          <div class="middleWrapper"><div class="middleInner"></div></div>
+          <div class="rightWrapper"><div class="signContainer"><div class="signContainer-inner" id="as-cards"></div></div></div>
+        </div>
+      </div>
+    </div>
+    <!-- 未导入：占着设置行的位置 -->
+    <form class="as-import" id="as-import" novalidate>
+      <div class="as-row as-row--top">
+        <label class="as-row__label" for="as-cred">森空岛凭证</label>
+        <div class="as-row__body"><input class="ak-input" id="as-cred" autocomplete="off" spellcheck="false" placeholder="粘贴控制台返回的整串字符" aria-describedby="as-cred-msg"><button type="submit" class="ak-btn ak-btn--primary" id="as-go">导入数据</button><button type="button" class="ak-btn" id="as-cancel" hidden>取消</button>
+          <p class="ak-help ak-help--error as-row__msg" id="as-cred-msg" role="alert"></p></div>
+      </div>
+      <div class="as-row as-row--top">
+        <span class="as-row__label" id="as-how-label">取得方法</span>
+        <div class="as-row__body as-row__body--how">
+          <ol class="as-steps" aria-labelledby="as-how-label">
+            <li>用电脑浏览器登录<a href="https://www.skland.com/" target="_blank" rel="noopener">森空岛官网</a>。已经登录的，建议退出后重新登录一次。</li>
+            <li>按 F12 打开开发者工具，在「控制台」里运行这条命令：
+              <span class="as-cmd"><code id="as-cmd" tabindex="0" aria-label="取得凭证的命令">localStorage.getItem('SK_OAUTH_CRED_KEY')+','+localStorage.getItem('SK_TOKEN_CACHE_KEY')</code><button type="button" class="ak-btn ak-btn--sm" id="as-copy">复制命令</button></span></li>
+            <li>复制返回的整串字符，中间带一个逗号，粘贴到上面的输入框，点「导入数据」。</li>
+          </ol>
+          <p class="ak-help"><button type="button" class="ak-btn ak-btn--link as-more" data-dialog-open="#as-help">看图示</button></p>
+        </div>
+      </div>
+    </form>
+
+    <div class="as-row" data-ready>
+      <label class="as-row__label" for="as-uid">游戏角色</label>
+      <div class="as-row__body"><select class="ak-select" id="as-uid"></select><button type="button" class="ak-btn" id="as-again"><svg class="ak-icon" aria-hidden="true"><use href="#i-refresh"/></svg>重新导入</button><span class="as-row__note" id="as-total"></span></div>
+    </div>
+    <div class="as-row" data-ready>
+      <span class="as-row__label">清晰度</span>
+      <div class="as-row__body"><div class="as-scale"><label class="as-scale__bar" id="as-scale-box"><input type="range" class="ak-slider" id="as-scale" min="1" max="5" step="1" value="2" aria-label="清晰度"></label><output class="as-scale__n ak-num" id="as-scale-n" for="as-scale"></output></div><button type="button" class="ak-btn ak-btn--primary" id="as-make">生成图片</button><span id="as-size" hidden></span></div>
+    </div>
+    <div class="as-row" data-ready>
+      <label class="as-row__label" for="as-text">签名</label>
+      <div class="as-row__body"><input class="ak-input" id="as-text" autocomplete="off" placeholder="建议不要超过两行" aria-describedby="as-text-help"><span class="ak-help" id="as-text-help"></span></div>
+    </div>
+    <div class="as-row" data-ready>
+      <span class="as-row__label" id="as-show-label">显示内容</span>
+      <div class="as-row__body" id="as-show" role="group" aria-labelledby="as-show-label"></div>
+    </div>
+  </section>
+
+  <!-- 3. 选择干员 -->
+  <section class="as-pick" aria-label="选择干员" data-ready>
+    <div class="as-tray" id="as-tray">
+      <span class="as-tray__n" id="as-n"></span>
+      <ol class="as-tray__list" id="as-tray-list" aria-label="已选干员，按横幅上的顺序"></ol>
+      <button type="button" class="ak-btn ak-btn--sm" id="as-clear">清空</button>
+      <span class="as-tray__hint" id="as-hint"></span>
+      <span class="ak-sr-only" id="as-keys">按左右方向键调整顺序，按 Delete 移除</span>
+      <span class="ak-sr-only" role="status" id="as-live"></span>
+    </div>
+    <div class="as-filter">
+      <div class="as-profs" id="as-profs" role="group" aria-label="职业"></div>
+      <select class="ak-select" id="as-rarity" aria-label="星级"><option value="">全部星级</option><option value="5">六星</option><option value="4">五星</option><option value="3">四星</option><option value="0">一至三星</option></select>
+      <div class="as-sort"><select class="ak-select" id="as-sort" aria-label="排序"><option value="level">按等级</option><option value="gainTime">按获取时间</option><option value="potentialRank">按潜能</option><option value="favorPercent">按信赖</option></select><button type="button" class="ak-btn" id="as-dir"></button></div>
+      <div class="ak-search"><svg class="ak-search__icon" aria-hidden="true"><use href="#i-search"/></svg><input type="search" class="ak-input" id="as-q" placeholder="搜索干员" aria-label="搜索干员" autocomplete="off"></div>
+    </div>
+    <ul class="as-list" id="as-list"></ul>
+    <div class="ak-empty" id="as-none" hidden><p class="ak-empty__title">没有匹配的干员</p><button type="button" class="ak-btn ak-btn--link" id="as-reset">清除筛选和搜索</button></div>
+  </section>
+</div>
+
+<noscript><p>签名生成需要启用 JavaScript。</p></noscript>
+
+<dialog class="ak-dialog ak-dialog--lg as-dialog ak-not-prose" id="as-help" aria-labelledby="as-help-title">
+  <div class="ak-dialog__head"><div class="ak-dialog__title" role="heading" aria-level="2" id="as-help-title">取得森空岛凭证</div><button type="button" class="ak-btn ak-btn--ghost ak-btn--icon ak-btn--sm" data-dialog-close aria-label="关闭"><svg class="ak-icon"><use href="#i-x"/></svg></button></div>
+  <div class="ak-dialog__body as-shots">
+    <figure><figcaption>1. 登录森空岛官网。</figcaption><img src="https://static.prts.wiki/charinfo/img/skland/step1.jpg" width="1908" height="908" loading="lazy" referrerpolicy="no-referrer" alt="森空岛官网首页，右上角显示已登录的头像"></figure>
+    <figure><figcaption>2. 按 F12，在「控制台」（Console）里粘贴命令。</figcaption><img src="https://static.prts.wiki/charinfo/img/skland/step2.jpg" width="784" height="476" loading="lazy" referrerpolicy="no-referrer" alt="开发者工具的控制台，已输入取得凭证的命令"></figure>
+    <figure><figcaption>3. 按回车，复制返回的整串字符。</figcaption><img src="https://static.prts.wiki/charinfo/img/skland/step3.jpg" width="892" height="537" loading="lazy" referrerpolicy="no-referrer" alt="控制台返回一长串字符，中间带一个逗号"></figure>
+  </div>
+</dialog>
+
+<dialog class="ak-dialog ak-dialog--lg as-dialog ak-not-prose" id="as-result" aria-labelledby="as-result-title">
+  <div class="ak-dialog__head"><div class="ak-dialog__title" role="heading" aria-level="2" id="as-result-title">图片已生成</div><button type="button" class="ak-btn ak-btn--ghost ak-btn--icon ak-btn--sm" data-dialog-close aria-label="关闭"><svg class="ak-icon"><use href="#i-x"/></svg></button></div>
+  <div class="ak-dialog__body"><div class="as-result" id="as-result-img"></div><p class="as-result__note" id="as-result-note"></p></div>
+  <div class="ak-dialog__foot"><button type="button" class="ak-btn" data-demo-export>复制图片</button><button type="button" class="ak-btn ak-btn--primary" data-demo-export><svg class="ak-icon" aria-hidden="true"><use href="#i-download"/></svg>下载 PNG</button></div>
+</dialog>
+
+<script>
+/* 签名生成脚本：prts-widgets 的 ArkSign 的替身。生产环境这段不存在，Widget 用 Vue 输出同样的结构；导入、截图在这里都是示意。 */
+(() => {
+  const DATA = window.PRTS_ARK_SIGN, $ = id => document.getElementById(id), root = $('as');
+  const TORAPPU = 'https://torappu.prts.wiki/assets/', SKLAND = 'https://static.prts.wiki/charinfo/img/skland/';
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const PROFS = { PIONEER: '先锋', WARRIOR: '近卫', TANK: '重装', SNIPER: '狙击', CASTER: '术师', MEDIC: '医疗', SUPPORT: '辅助', SPECIAL: '特种' };
+  const STARS = ['一', '二', '三', '四', '五', '六'], ELITE = ['精零', '精一', '精二'];
+  const SHOW = [['profession', '职业'], ['rarity', '星级'], ['elite', '精英化'], ['level', '等级'], ['potential', '潜能'], ['equip', '模组'], ['skill', '技能']];
+  const DEFAULT_SIGN = '签名内容，建议不超过两行';   // 默认文字、输入框占位都同现网
+
+  /* ── 图片地址 ── */
+  const file = id => id.includes('@') ? encodeURIComponent(id.replaceAll('@', '_')) : id.replaceAll('#', '_');
+  const portrait = c => `${TORAPPU}char_portrait/${file(c.skinId)}.png`;
+  const avatar = c => `${TORAPPU}char_avatar/${file(c.skinId.replace(/^([^@]+)#1$/, '$1'))}.png`;   // 默认服装的头像文件名不带 _1
+  const SHARED = { stward: 'powerstrike[1]', vigna: 'atk_up[2]', midn: 'enchant[1]', catap: 'blowrange_up[1]' };   // 几位干员的一技能用公共图标
+  for (const k of ['savage', 'doberm', 'bryota', 'jesica', 'caper', 'luton', 'snhunt']) SHARED[k] = 'powerstrike[2]';
+  for (const k of ['lessng', 'huang', 'svrash']) SHARED[k] = 'powerstrike[3]';
+  const skillIcon = id => { const m = /^skchr_(\w+)_1$/.exec(id); return `${TORAPPU}skill_icon/skill_icon_${m && SHARED[m[1]] ? 'skcom_' + SHARED[m[1]] : id}.png`; };
+
+  /* ── 状态 ── */
+  const state = { uid: '1', picked: [], show: Object.fromEntries(SHOW.map(([k]) => [k, true])), scale: 2, prof: '', rarity: '', sort: 'level', desc: true, q: '', ready: true, again: false };
+  let chars = new Map(), info = {}, equips = {};
+  const nameOf = id => info[id].name;
+
+  /* ── 横幅 ── */
+  function cardHtml(id) {   // 结构同 index.vue 的 .charSignItem；关掉的信息用 display: none（原来是 v-show），位置照留
+    const c = chars.get(id), i = info[id], off = k => state.show[k] ? '' : ' style="display:none"', img = (src, attrs = '') => `<img src="${src}" alt="" draggable="false"${attrs}>`;
+    const skill = c.skills.find(k => k.id === c.defaultSkillId), equip = equips[c.defaultEquipId], none = ' referrerpolicy="no-referrer"';
+    return `<img class="charImg" src="${portrait(c)}" alt="" draggable="false"><div class="mask"></div>
+      <div class="skillWrapper">
+        <div class="skillIcon"${off('equip')}><div class="equipBg">${img(SKLAND + 'skill_icon_empty.png', ` width="100%"${none}`)}</div><div class="equipIcon">${equip ? img(`${TORAPPU}uniequip_direction/${equip.typeIcon.toLowerCase()}.png`, ` style="${equip.typeIcon === 'original' ? 'height:80%' : 'transform:translateY(-4%);height:100%'}"`) : img(SKLAND + 'skill_icon_none.png', ` style="height:100%"${none}`)}</div></div>
+        <div class="skillIcon"${off('skill')}>${skill ? `<img class="skillRank" src="${TORAPPU}specialized_icon/specialized_tiny_${skill.specializeLevel}.png" alt="" draggable="false">${skill.specializeLevel ? '' : `<div class="skillRank">${c.mainSkillLvl}</div>`}<img class="skillImg" src="${skillIcon(skill.id)}" alt="" draggable="false">` : `<img class="skillImg" src="${SKLAND}skill_icon_none.png" alt="" draggable="false"${none}>`}</div>
+      </div>
+      <div class="bottomWrapper"><div>${img(`${TORAPPU}potential_icon/potential_${c.potentialRank}.png`, off('potential'))}</div><div><div class="level"${off('level')}><br>${c.level}</div></div></div>
+      <div class="eliteWrapper"><div class="eliteInner"${off('elite')}>${img(`${TORAPPU}elite_icon/elite_${c.evolvePhase}_large.png`, ' width="100%" height="auto"')}</div></div>
+      <div class="topWrapper"><img class="professionIcon" src="${TORAPPU}profession_large_icon/icon_profession_${i.profession.toLowerCase()}_large.png" alt="" draggable="false"${off('profession')}><img class="rarityIcon" src="${TORAPPU}rarity_icon/rarity_${i.rarity}.png" alt="" draggable="false"${off('rarity')}></div>`;
+  }
+  function renderDoc() {
+    const { status } = DATA.players[state.uid], role = DATA.bindingList.find(b => b.uid === state.uid), bili = role.channelMasterId === '2';
+    $('as-avatar').src = `${TORAPPU}player_avatar/${status.avatar.id}.png`;
+    $('as-lv').textContent = status.level;
+    $('as-server').style.backgroundColor = bili ? 'rgba(255, 129, 174, .7)' : 'rgba(34, 187, 255, .7)';
+    $('as-server').firstElementChild.src = `${SKLAND}${bili ? 'bili' : 'yj'}.png`;
+    $('as-name').textContent = status.name;
+  }
+  function renderSign() {
+    const el = $('as-sign'), help = $('as-text-help');
+    el.textContent = $('as-text').value;
+    const over = el.offsetTop + el.offsetHeight > 300;   // 横幅高 300，更长的签名会被下边缘裁掉
+    help.textContent = over ? '太长了，横幅上显示不全' : '';
+    help.classList.toggle('is-over', over);
+  }
+
+  /* 已选：横幅和「已选」条是同一份顺序。节点按干员复用，只挪位置，图片不重新加载 */
+  function sync(box, make) {
+    const old = new Map([...box.children].map(el => [el.dataset.id, el])), from = new Map([...old].map(([id, el]) => [id, el.getBoundingClientRect().left]));
+    old.forEach((el, id) => { if (!state.picked.includes(id)) el.remove(); });
+    state.picked.forEach((id, i) => { const el = old.get(id) || make(id); if (box.children[i] !== el) box.insertBefore(el, box.children[i] || null); });
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const zoom = box.offsetWidth ? box.getBoundingClientRect().width / box.offsetWidth : 1;
+    for (const el of box.children) {
+      const dx = from.has(el.dataset.id) ? (from.get(el.dataset.id) - el.getBoundingClientRect().left) / (zoom || 1) : 0;
+      if (dx) el.animate([{ transform: `translateX(${dx}px)` }, { transform: 'none' }], { duration: 200, easing: 'cubic-bezier(.55,0,.1,1)' });
+    }
+  }
+  function make(tag, cls, id, html) {
+    const el = document.createElement(tag);
+    el.className = cls; el.dataset.id = id; el.dataset.rarity = info[id].rarity + 1; el.innerHTML = html;
+    return el;
+  }
+  const makeCard = id => make('div', 'charSignItem', id, cardHtml(id));
+  const makeTray = id => make('li', 'as-tray__item', id, `<button type="button" class="as-tray__op" aria-describedby="as-keys" title="${esc(nameOf(id))}"><img src="${avatar(chars.get(id))}" alt=""></button><button type="button" class="as-tray__x" tabindex="-1" aria-label="移除${esc(nameOf(id))}"><svg class="ak-icon" aria-hidden="true"><use href="#i-x"/></svg></button>`);
+  function renderPicked() {
+    const n = state.picked.length;
+    sync($('as-cards'), makeCard);
+    sync($('as-tray-list'), makeTray);
+    state.picked.forEach((id, i) => $('as-tray-list').children[i].firstElementChild.setAttribute('aria-label', `${nameOf(id)}，第 ${i + 1} 位，共 ${n} 位`));
+    $('as-n').textContent = `已选 ${n}`;
+    $('as-tray').classList.toggle('is-empty', !n);
+    $('as-hint').textContent = n > 1 ? '拖动调整顺序' : n ? '' : '点下面的干员，加进横幅';
+    $('as-clear').hidden = !n;
+    $('as-make').disabled = !n;
+    $('as-banner').setAttribute('aria-label', `${$('as-name').textContent}的横幅${n ? '：' + state.picked.map(nameOf).join('、') : '，还没有选干员'}`);
+    for (const li of $('as-list').children) {
+      const i = state.picked.indexOf(li.dataset.id), b = li.firstElementChild;
+      b.setAttribute('aria-pressed', i >= 0);
+      b.querySelector('.as-op__no').textContent = i >= 0 ? i + 1 : '';
+    }
+    measure();
+  }
+  function redrawCards() { $('as-cards').replaceChildren(); renderPicked(); }
+  const sizeText = () => `${$('as-banner').offsetWidth * state.scale} × ${300 * state.scale}`;
+  function renderSize() {
+    const n = state.picked.length;
+    const size = n ? `尺寸：${sizeText()}` : '';
+    for (const el of [$('as-scale-box'), $('as-make')]) if (size) el.dataset.akTip = size; else el.removeAttribute('data-ak-tip');
+    $('as-size').textContent = size; $('as-make').setAttribute('aria-describedby', 'as-size');   // 皮肤脚本只在加载时抄一次提示文字，会过期；读屏念这一份
+    $('as-scale').style.setProperty('--as-p', (state.scale - 1) / 4); $('as-scale').removeAttribute('aria-describedby'); $('as-scale').setAttribute('aria-valuetext', `${state.scale} 倍${n ? `，${sizeText()}` : ''}`); $('as-scale-n').textContent = `${state.scale}×`;
+  }
+
+  /* ── 名单 ── */
+  function mark(name) {
+    const q = state.q.trim(), at = q ? name.toLowerCase().indexOf(q.toLowerCase()) : -1;
+    return at < 0 ? esc(name) : `${esc(name.slice(0, at))}<mark>${esc(name.slice(at, at + q.length))}</mark>${esc(name.slice(at + q.length))}`;
+  }
+  const VALUE = {
+    level: c => `${ELITE[c.evolvePhase]} ${c.level} 级`,
+    gainTime: c => new Date(c.gainTime * 1000).toISOString().slice(0, 10),
+    potentialRank: c => `潜能 ${c.potentialRank + 1}`,
+    favorPercent: c => `信赖 ${c.favorPercent}%`,
+  };
+  function renderList() {
+    const q = state.q.trim().toLowerCase(), sign = state.desc ? -1 : 1;
+    const by = (a, b) => state.sort === 'level' ? a.evolvePhase - b.evolvePhase || a.level - b.level : a[state.sort] - b[state.sort];
+    const list = [...chars.values()].filter(c => {
+      const i = info[c.charId];
+      return (!state.prof || i.profession === state.prof) && (state.rarity === '' || (state.rarity === '0' ? i.rarity < 3 : i.rarity === +state.rarity)) && i.name.toLowerCase().includes(q);
+    }).sort((a, b) => sign * (by(a, b) || info[a.charId].rarity - info[b.charId].rarity));
+    $('as-list').innerHTML = list.map(c => {
+      const i = info[c.charId];
+      return `<li data-id="${c.charId}"><button type="button" class="as-op" aria-pressed="false"><span class="ak-avatar ak-r-avatar" data-rarity="${i.rarity + 1}"><img src="${avatar(c)}" alt="" width="48" height="48" loading="lazy" decoding="async"><img class="as-op__prof" src="assets/profession/icon_${i.profession.toLowerCase()}.png" alt=""><span class="as-op__stars ak-rarity" aria-hidden="true">${'<i></i>'.repeat(i.rarity + 1)}</span><span class="as-op__no"></span></span><span class="as-op__text"><span class="as-op__name">${mark(i.name)}</span><span class="ak-sr-only">${STARS[i.rarity]}星${PROFS[i.profession]}</span><span class="as-op__val">${VALUE[state.sort](c)}</span></span></button></li>`;
+    }).join('');
+    $('as-list').hidden = !list.length; $('as-none').hidden = !!list.length;
+    for (const b of $('as-profs').children) b.setAttribute('aria-pressed', b.dataset.prof === state.prof);
+    $('as-dir').textContent = state.desc ? '降序' : '升序';
+    renderPicked();
+  }
+
+  /* ── 选、移除、排序 ── */
+  const say = t => { $('as-live').textContent = t; };
+  function toggle(id) {
+    const at = state.picked.indexOf(id);
+    if (at < 0) state.picked.push(id); else state.picked.splice(at, 1);
+    say(at < 0 ? `已加入${nameOf(id)}，第 ${state.picked.length} 位` : `已移除${nameOf(id)}`);
+    renderPicked();
+    if (at < 0) $('as-tray-list').scrollLeft = 1e5;   // 已选条放不下时，露出刚加的这一位
+  }
+  function move(id, to) {
+    const at = state.picked.indexOf(id);
+    if (at < 0 || to < 0 || to >= state.picked.length || to === at) return false;
+    state.picked.splice(at, 1); state.picked.splice(to, 0, id);
+    renderPicked();
+    return true;
+  }
+  $('as-list').addEventListener('click', e => { const li = e.target.closest('li'); if (li) toggle(li.dataset.id); });
+  $('as-tray-list').addEventListener('click', e => { if (e.target.closest('.as-tray__x')) toggle(e.target.closest('li').dataset.id); });
+  $('as-tray-list').addEventListener('keydown', e => {
+    const li = e.target.closest('li'); if (!li) return;
+    const id = li.dataset.id, at = state.picked.indexOf(id), step = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
+    if (step) { e.preventDefault(); if (move(id, at + step)) { li.firstElementChild.focus(); say(`${nameOf(id)}移到第 ${at + step + 1} 位`); } }
+    else if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); toggle(id); ($('as-tray-list').children[Math.min(at, state.picked.length - 1)]?.firstElementChild || $('as-q')).focus(); }
+  });
+  $('as-clear').addEventListener('click', () => { state.picked = []; say('已清空'); renderPicked(); });
+
+  /* 拖动：横幅和「已选」条共用。鼠标移动 4px 起算，触屏长按 250ms 起算（之前的滑动留给滚动）。生产环境 = VueDraggable */
+  function sortable(box) {
+    box.addEventListener('pointerdown', e => {
+      const el = e.target.closest('[data-id]');
+      if (!state.ready || !el || e.button || e.target.closest('.as-tray__x')) return;
+      const id = el.dataset.id, x0 = e.clientX, y0 = e.clientY, touch = e.pointerType !== 'mouse';
+      let on = false;
+      const start = () => { on = true; el.classList.add('is-drag'); if (box === $('as-cards')) el.classList.add('ghost'); document.documentElement.classList.add('as-is-dragging'); };
+      const timer = touch ? setTimeout(start, 250) : 0;
+      const onMove = ev => {
+        if (!on) { const far = Math.hypot(ev.clientX - x0, ev.clientY - y0) > 4; if (!far) return; if (touch) return end(); start(); }
+        const to = [...box.children].findIndex(n => { const r = n.getBoundingClientRect(); return ev.clientX >= r.left && ev.clientX <= r.right; });
+        if (to >= 0 && !box.children[to].getAnimations().length) move(id, to);
+      };
+      const hold = ev => { if (on) ev.preventDefault(); };
+      const end = () => {
+        clearTimeout(timer); el.classList.remove('is-drag', 'ghost'); document.documentElement.classList.remove('as-is-dragging');
+        if (on) say(`${nameOf(id)}移到第 ${state.picked.indexOf(id) + 1} 位`);
+        document.removeEventListener('pointermove', onMove); document.removeEventListener('pointerup', end); document.removeEventListener('pointercancel', end); document.removeEventListener('touchmove', hold);
+      };
+      document.addEventListener('pointermove', onMove); document.addEventListener('pointerup', end); document.addEventListener('pointercancel', end); document.addEventListener('touchmove', hold, { passive: false });
+    });
+    box.addEventListener('dragstart', e => e.preventDefault());
+    box.addEventListener('contextmenu', e => { if (matchMedia('(pointer: coarse)').matches) e.preventDefault(); });
+  }
+  sortable($('as-cards')); sortable($('as-tray-list'));
+
+  /* ── 筛选与设置 ── */
+  $('as-profs').innerHTML = '<button type="button" data-prof="">全部</button>' + Object.entries(PROFS).map(([k, zh]) => `<button type="button" data-prof="${k}" aria-label="${zh}" title="${zh}"><span class="as-ico" style="--_i:url(assets/profession/line_${k.toLowerCase()}.png)"></span></button>`).join('');
+  $('as-profs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { state.prof = b.dataset.prof; renderList(); } });
+  $('as-rarity').addEventListener('change', e => { state.rarity = e.target.value; renderList(); });
+  $('as-sort').addEventListener('change', e => { state.sort = e.target.value; renderList(); });
+  $('as-dir').addEventListener('click', () => { state.desc = !state.desc; renderList(); });
+  $('as-q').addEventListener('input', e => { state.q = e.target.value; renderList(); });
+  $('as-reset').addEventListener('click', () => { state.prof = state.rarity = state.q = $('as-rarity').value = $('as-q').value = ''; renderList(); $('as-q').focus(); });
+  $('as-show').innerHTML = SHOW.map(([k, zh]) => `<button type="button" class="ak-chip" data-show="${k}" aria-pressed="true">${zh}</button>`).join('');
+  $('as-show').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const k = b.dataset.show; state.show[k] = !state.show[k]; b.setAttribute('aria-pressed', state.show[k]); redrawCards(); });
+  $('as-scale').value = state.scale;   // 浏览器后退时会恢复旧值，以 state 为准
+  let adjusting = 0;
+  $('as-scale').addEventListener('input', e => {
+    state.scale = +e.target.value; renderSize();
+    $('as-scale-box').classList.add('is-adjusting'); clearTimeout(adjusting); adjusting = setTimeout(() => $('as-scale-box').classList.remove('is-adjusting'), 1200);
+  });
+  $('as-text').addEventListener('input', renderSign);
+
+  /* ── 导入（示意） ── */
+  const ERRORS = {
+    format: '格式不对：应该是中间带一个逗号的一长串字符，逗号前后两段都要复制。',
+    denied: '森空岛没有接受这份凭证，可能已经过期。退出森空岛重新登录，再取一次。',
+    unbound: '这个森空岛账号没有绑定《明日方舟》角色。先在森空岛里绑定，再重新导入。',
+  };
+  function load(uid, picked) {
+    $('as-uid').innerHTML = DATA.bindingList.map(b => `<option value="${b.uid}">${esc(b.nickName)} · ${b.channelMasterId === '2' ? 'B服' : esc(b.channelName)}</option>`).join('');
+    const p = DATA.players[uid];
+    state.uid = uid; state.picked = picked; info = p.charInfoMap; equips = p.equipmentInfoMap; chars = new Map(p.chars.map(c => [c.charId, c]));
+    $('as-uid').value = uid; $('as-total').textContent = `${chars.size} 名干员`;
+    $('as-cards').replaceChildren(); $('as-tray-list').replaceChildren();
+    renderDoc(); renderList();
+  }
+  /* 重新导入多半是为了更新练度：原来的角色还在就留在这个角色，已选和顺序保留（不再拥有的去掉）；角色不在了才换到默认角色、清空已选 */
+  function refresh() {
+    const same = DATA.bindingList.some(b => b.uid === state.uid), uid = same ? state.uid : DATA.bindingList[0].uid;
+    const kept = same ? state.picked.filter(id => DATA.players[uid].charInfoMap[id]) : [];
+    load(uid, kept);
+    akdsToast(kept.length ? `练度已更新，保留了 ${kept.length} 名已选干员` : `已更新，共 ${chars.size} 名干员`, 'success');
+  }
+  function show(mode) {
+    const done = mode === 'ready' || mode === 'empty', busy = mode === 'loading', error = ERRORS[mode] || '';
+    const renew = done && state.again; if (done) state.again = false;
+    const ready = done || state.again;   // 重新导入时工作台原样留着，换上新数据才清掉
+    state.ready = ready;
+    $('as-import').hidden = done; $('as-cancel').hidden = !state.again; $('as-sample').hidden = ready;
+    root.querySelectorAll('[data-ready]').forEach(el => { el.hidden = !ready; });
+    if (!state.again) {
+      if (!renew) $('as-text').value = DEFAULT_SIGN;   // 重新导入只换干员，写好的签名留着
+      if (renew) refresh();
+      else load('1', mode === 'empty' ? [] : [...DATA.picked]);   // 没导入时横幅是一张示例：让人先看到做出来是什么样
+      renderSign();
+    }
+    const cred = $('as-cred');
+    cred.value = mode === 'format' ? 'aB3dE6gH9jK2mN5p' : busy || error ? 'aB3dE6gH9jK2mN5p,Qr8sT1uV4wX7yZ0c' : '';
+    cred.readOnly = busy; cred.setAttribute('aria-invalid', !!error);
+    $('as-cred-msg').textContent = error; $('as-cred-msg').hidden = !error;
+    $('as-go').classList.toggle('is-loading', busy); $('as-go').setAttribute('aria-disabled', busy); $('as-go').setAttribute('aria-label', busy ? '正在导入' : '导入数据');
+    $('as-import').setAttribute('aria-busy', busy);
+    if (renew) { demo.value = state.picked.length ? 'ready' : 'empty'; $('as-redo').close(); }
+  }
+  const demo = $('demo-state'), go = mode => { demo.value = mode; show(mode); };
+  demo.addEventListener('change', () => { state.again = false; show(demo.value); });
+  $('as-uid').addEventListener('change', e => load(e.target.value, []));
+  const redo = $('as-redo');
+  $('as-again').addEventListener('click', () => { state.again = true; $('as-redo-body').append($('as-import')); go('new'); redo.showModal(); akdsScrollLock(redo, true); $('as-cred').focus(); });
+  $('as-cancel').addEventListener('click', () => redo.close());
+  redo.addEventListener('close', () => {   // 取消、✕、Esc、导入成功都走这里；表单放回原处
+    akdsScrollLock(redo, false); $('as-import').hidden = true; $('as-view').after($('as-import'));
+    if (state.again) { state.again = false; $('as-cancel').hidden = true; demo.value = state.picked.length ? 'ready' : 'empty'; }
+  });
+  $('as-import').addEventListener('submit', e => {
+    e.preventDefault();
+    const v = $('as-cred').value;
+    if ($('as-cred').readOnly) return;
+    if (!/[^\s,]\s*,\s*[^\s,]/.test(v)) { go('format'); $('as-cred').value = v; $('as-cred').focus(); return; }
+    go('loading'); setTimeout(() => { if (demo.value === 'loading') go('empty'); }, 900);
+  });
+  $('as-copy').addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText($('as-cmd').textContent); akdsToast('命令已复制', 'success'); }
+    catch { getSelection().selectAllChildren($('as-cmd')); akdsToast('没能复制，命令已选中，请手动复制', 'warning'); }
+  });
+
+  /* ── 导出（示意）：结果框里放的是横幅的一份拷贝，生产环境是 snapdom 生成的 PNG ── */
+  $('as-make').addEventListener('click', () => {
+    const dialog = $('as-result'), copy = $('as-banner').cloneNode(true), fit = document.createElement('div');
+    copy.querySelectorAll('[id]').forEach(el => el.removeAttribute('id')); copy.removeAttribute('id');
+    fit.className = 'as-fit'; fit.append(copy); $('as-result-img').replaceChildren(fit);
+    $('as-result-note').textContent = `尺寸：${sizeText()}${matchMedia('(pointer: coarse)').matches ? '，长按图片也可以保存' : ''}`;
+    dialog.showModal();
+    const w = $('as-banner').offsetWidth;
+    fit.style.setProperty('--as-w', w); fit.style.setProperty('--as-fit', Math.min(1, $('as-result-img').clientWidth / w));
+    akdsScrollLock(dialog, true); dialog.addEventListener('close', () => akdsScrollLock(dialog, false), { once: true });
+  });
+  document.querySelectorAll('[data-demo-export]').forEach(b => b.addEventListener('click', () => { $('as-result').close(); akdsToast('这是设计稿，不会真的导出图片'); }));
+
+  /* ── 版面 ── */
+  function measure() {
+    const w = root.clientWidth, narrow = w < 640;
+    root.classList.toggle('as--narrow', narrow);
+    root.style.setProperty('--as-cols', Math.max(2, Math.floor((w - 12) / (narrow ? 158 : 168))));
+    const view = $('as-view'), pad = parseFloat(getComputedStyle(view).paddingLeft) * 2, banner = $('as-banner').offsetWidth;
+    /* 最小缩到 0.3（手机上六名干员正好看全），再多就横向滚动 */
+    $('as-fit').style.setProperty('--as-w', banner);
+    $('as-fit').style.setProperty('--as-fit', Math.max(.3, Math.min(1, (view.clientWidth - pad) / banner)));
+    renderSize();
+  }
+  root.addEventListener('error', e => { if (e.target instanceof HTMLImageElement) e.target.style.visibility = 'hidden'; }, true);   // 取不到的图只留底色
+  const want = new URLSearchParams(location.search).get('state');
+  go([...demo.options].some(o => o.value === want) ? want : 'ready');
+  if ('ResizeObserver' in window) new ResizeObserver(measure).observe(root); else window.addEventListener('resize', measure);
+})();
+</script>

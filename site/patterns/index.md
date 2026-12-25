@@ -19,6 +19,7 @@
 | [道具页（干员需求）](/patterns/item-demand) | 设计稿 | 重构现网 `ItemDemand`：按每人用量分档列出全部干员，用途页签兼作合计与筛选，可叠加星级和搜索 |
 | [后勤技能一览](/patterns/riic) | 设计稿 | 将现网 <code v-pre>{{后勤技能信息/store}}</code> 的 10 张折叠表改造成交互式筛选列表，直接对接游戏 `building_data`，新增干员视图 |
 | [公招计算](/patterns/recruit) | 设计稿 | 重构现网 `HrCalculator`：按游戏实际规则限制至多 3 标签组合，以 9:00 为基准按保底星级分层，默认展示保底速查 |
+| [签名生成](/patterns/ark-sign) | 设计稿 | 重构现网 `ArkSign` 的外围，横幅样式不变：未导入时先给步骤和示例，导入后收起；角色、导出与设置合成一块工作台，已选干员吸顶，可拖动或用键盘排序 |
 | [资源库 ak-asset-storage](/patterns/asset-storage) | 设计稿 | 站外工具 `torappu.prts.wiki` 前端设计稿：采用独立骨架 `app-skeleton.html`，含版本 / 变更 / 清单 / 文件 / 剧情资源五页及搜索、状态样例 |
 | 关卡页 | 规划 | 组合[关卡](/arknights/stage) `.ak-stage` 头部、地图、[敌人](/arknights/enemy) `.ak-enemy` 列表与掉落 `.ak-item-list` |
 | [剧情页（剧情导航）](/patterns/story) | 设计稿 | 将现网 <code v-pre>{{剧情导航}}</code>（510KB / 3,556 链）重构为双栏档案索引，桌面定高分栏、手机端章节条横向滚动，并合并「行动前 / 行动后」条目 |
