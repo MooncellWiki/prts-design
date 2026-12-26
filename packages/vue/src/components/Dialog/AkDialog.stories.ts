@@ -5,6 +5,7 @@ import { demo } from "../../demo/story";
 import AkButton from "../Button/AkButton.vue";
 import AkDialog from "./AkDialog.vue";
 import BasicDemo from "./demos/Basic.vue";
+import NarrowScopedDemo from "./demos/NarrowScoped.vue";
 import OptionsDemo from "./demos/Options.vue";
 
 const meta = {
@@ -61,5 +62,15 @@ export const Stacked: Story = {
   </AkDialog>
   <AkDialog v-model="preview" size="sm" title="预览">图片预览</AkDialog>
 </div>`,
+  }),
+};
+
+/** 窄屏 360px 尺寸上限、长标题换行与单根 scoped 样式透传（e2e/dialog.spec.ts） */
+export const NarrowScoped: Story = {
+  name: "窄屏与 scoped 样式",
+  tags: ["!autodocs"],
+  render: () => ({
+    components: { NarrowScopedDemo },
+    template: `<NarrowScopedDemo />`,
   }),
 };

@@ -49,5 +49,6 @@ export default defineConfig({
     { name: 'home', testMatch: 'home.spec.ts' },
     { name: 'tooltip', testMatch: 'tooltip.spec.ts' },
     { name: 'dialog', testMatch: 'dialog.spec.ts' },
+    { name: 'narrow', testMatch: 'narrow.spec.ts' },
   ],
 });
