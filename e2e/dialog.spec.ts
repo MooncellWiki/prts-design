@@ -107,3 +107,66 @@ test('没有 showModal()：退回成遮罩 + open，照样打开、居中、锁�
   expect(await page.evaluate(() => document.documentElement.style.overflow)).toBe('');
   expect(errors, '没有报错').toEqual([]);
 });
+
+test.describe('窄屏（360px）尺寸与 scoped 样式透传', () => {
+  test.use({ viewport: { width: 360, height: 640 } });
+  const NARROW_STORY = '/storybook/iframe.html?id=components-dialog--narrow-scoped&viewMode=story';
+
+  for (const mode of ['native', 'fallback'] as const) {
+    test(`${mode}：sm / lg 不超出 360px 视口，长标题自动换行，父组件 scoped 样式落到 <dialog>`, async ({ page }) => {
+      if (mode === 'fallback') {
+        await page.addInitScript(() => {
+          delete (HTMLDialogElement.prototype as Partial<HTMLDialogElement>).showModal;
+        });
+      }
+      await page.goto(NARROW_STORY, { waitUntil: 'networkidle' });
+
+      // sm：不超出视口（92vw = 331.2px，border-box）
+      await page.locator('#open-sm').click();
+      const sm = page.locator('#narrow-sm');
+      await expect(sm).toBeVisible();
+      const smMetrics = await sm.evaluate(el => {
+        const r = el.getBoundingClientRect();
+        return { boxSizing: getComputedStyle(el).boxSizing, left: r.left, right: r.right, width: r.width, clientW: el.clientWidth, scrollW: el.scrollWidth };
+      });
+      expect(smMetrics.boxSizing).toBe('border-box');
+      expect(smMetrics.left).toBeGreaterThanOrEqual(0);
+      expect(smMetrics.right).toBeLessThanOrEqual(360 + 0.5);
+      expect(smMetrics.width).toBeLessThanOrEqual(360 * 0.92 + 0.5);
+      expect(smMetrics.scrollW).toBeLessThanOrEqual(smMetrics.clientW + 1);
+      await page.keyboard.press('Escape');
+      await expect(sm).toBeHidden();
+
+      // lg：长无空格标题不撑爆、父组件 scoped 样式与 :deep(.ak-dialog__body) container-type 生效
+      await page.locator('#open-lg').click();
+      const lg = page.locator('#narrow-lg');
+      await expect(lg).toBeVisible();
+      const lgMetrics = await lg.evaluate(el => {
+        const r = el.getBoundingClientRect();
+        const closeBtn = el.querySelector<HTMLElement>('.ak-dialog__head .ak-btn')!.getBoundingClientRect();
+        const body = el.querySelector<HTMLElement>('.ak-dialog__body')!;
+        const grid = el.querySelector<HTMLElement>('.ak-demo-scoped-grid')!;
+        const cols = getComputedStyle(grid).gridTemplateColumns.trim().split(/\s+/).length;
+        return {
+          left: r.left,
+          right: r.right,
+          width: r.width,
+          clientW: el.clientWidth,
+          scrollW: el.scrollWidth,
+          closeRight: closeBtn.right,
+          scopedVar: getComputedStyle(el).getPropertyValue('--ak-demo-scoped-hit').trim(),
+          containerType: getComputedStyle(body).containerType,
+          cols,
+        };
+      });
+      expect(lgMetrics.left).toBeGreaterThanOrEqual(0);
+      expect(lgMetrics.right).toBeLessThanOrEqual(360 + 0.5);
+      expect(lgMetrics.width).toBeLessThanOrEqual(360 * 0.92 + 0.5);
+      expect(lgMetrics.scrollW, '长标题不产生横滚').toBeLessThanOrEqual(lgMetrics.clientW + 1);
+      expect(lgMetrics.closeRight, '关闭按钮不被挤出对话框').toBeLessThanOrEqual(lgMetrics.right + 0.5);
+      expect(lgMetrics.scopedVar, '父组件 scoped 样式命中 <dialog>').toBe('1');
+      expect(lgMetrics.containerType, '父组件 :deep(.ak-dialog__body) 命中').toBe('inline-size');
+      expect(lgMetrics.cols, '窄屏 @container 生效切换为单列').toBe(1);
+    });
+  }
+});

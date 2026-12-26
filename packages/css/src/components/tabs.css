@@ -1,6 +1,6 @@
 /*! PRTS Design · components/tabs.css — Tabs 标签页 · 依赖：tokens.css */
 /* ═══ Tabs (纯 CSS 结构；TabberNeue 见 base/tabber.css) ═══ */
-.ak-tabs { display: flex; gap: 2px; border-bottom: 1px solid var(--ak-border); overflow-x: auto; scrollbar-width: none; }
+.ak-tabs { display: flex; box-sizing: border-box; min-width: 0; max-width: 100%; gap: 2px; border-bottom: 1px solid var(--ak-border); overflow-x: auto; scrollbar-width: none; }
 .ak-tabs::-webkit-scrollbar { display: none; }
 .ak-tab { flex: none; padding: var(--ak-space-2) var(--ak-space-4); font: 600 var(--ak-fs-sm)/1.4 var(--ak-font-body); color: var(--ak-fg-muted);
   border-bottom: 3px solid transparent; margin-bottom: -1px; cursor: pointer; background: none; border-top: 0; border-left: 0; border-right: 0; text-decoration: none; position: relative; white-space: nowrap; }
@@ -24,6 +24,7 @@
 .ak-tabs--vertical .ak-tab small { margin-left: 0; }
 .ak-tabpanel[hidden] { display: none; }
 .ak-tabpanel { padding-top: var(--ak-space-4); }
-/* 页签组 + 面板的外层（Vue AkTabs 的根）；--left：页签竖排在左、面板在右 */
+/* 页签组 + 面板的外层（Vue AkTabs 的根）；flex / grid 父容器下不让宽页签把整页撑开，--left：页签竖排在左、面板在右 */
+.ak-tabset { min-width: 0; max-width: 100%; }
 .ak-tabset--left { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: var(--ak-space-4); align-items: start; }
 .ak-tabset--left > .ak-tabpanel { padding-top: 0; }

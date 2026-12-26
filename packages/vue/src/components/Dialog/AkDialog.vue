@@ -10,8 +10,6 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, useTemplate
 import AkButton from "../Button/AkButton.vue";
 import { enter, isTop, leave, tabbables } from "./modal";
 
-defineOptions({ inheritAttrs: false }); // 退回时根上多一层遮罩：class / style / 事件照旧落在 <dialog> 上
-
 const props = withDefaults(
   defineProps<{
     /** 标题（同时作对话框的可访问名）；要带格式时用 #header 插槽 */
@@ -97,9 +95,9 @@ onMounted(() => sync(model.value));
 // 开着就被卸载（路由切走等）：不会有 close 事件，锁要放开、焦点也要还回去
 onBeforeUnmount(() => {
   const d = el.value;
+  stopFallback();
   if (!d || !isOpen(d)) return;
   leave(d);
-  stopFallback();
   if (returnTo?.isConnected) returnTo.focus();
 });
 
@@ -114,8 +112,16 @@ function onClose() {
 
 /* ── 退回：没有 showModal() ── */
 function openFallback(d: HTMLDialogElement) {
-  d.setAttribute("open", "");
+  stopFallback();
   const doc = d.ownerDocument;
+  // 遮罩按需插到 <dialog> 紧前方（保持组件单根，父组件 scoped 样式的 data-v-* 才能落到 <dialog> 上）
+  const backdrop = doc.createElement("div");
+  backdrop.className = "ak-dialog-backdrop";
+  const onBackdropMousedown = (e: MouseEvent) => e.preventDefault();
+  backdrop.addEventListener("mousedown", onBackdropMousedown);
+  backdrop.addEventListener("click", onBackdropClick);
+  d.parentNode?.insertBefore(backdrop, d);
+  d.setAttribute("open", "");
   const first = () => d.querySelector<HTMLElement>("[autofocus]") ?? tabbables(d)[0] ?? d;
   const onKeydown = (e: KeyboardEvent) => {
     if (!isTop(d) || e.defaultPrevented) return; // 里面的下拉 / 提示按 Esc 会拦下，只收起它们自己
@@ -147,6 +153,9 @@ function openFallback(d: HTMLDialogElement) {
   stopFallback = () => {
     doc.removeEventListener("keydown", onKeydown);
     doc.removeEventListener("focusin", onFocusin);
+    backdrop.removeEventListener("mousedown", onBackdropMousedown);
+    backdrop.removeEventListener("click", onBackdropClick);
+    backdrop.parentNode?.removeChild(backdrop);
     stopFallback = () => {};
   };
   // 等遮罩渲染出来、对话框 fixed 定位后再聚焦，免得浏览器把页面滚到对话框原来的位置
@@ -190,14 +199,12 @@ function onNegative() {
 </script>
 
 <template>
-  <div v-if="fallback && model" class="ak-dialog-backdrop" @mousedown.prevent @click="onBackdropClick" />
   <dialog
     ref="el"
     :class="classes"
     :tabindex="fallback ? -1 : undefined"
     :aria-labelledby="title || $slots.header ? `${id}-title` : undefined"
     :aria-label="label"
-    v-bind="$attrs"
     @close="onClose"
     @cancel="onCancel"
     @pointerdown="onPointerdown"

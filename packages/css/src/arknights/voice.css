@@ -18,7 +18,7 @@
 .ak-voice__download > .ak-icon { width: 16px; height: 16px; }
 .ak-voice__download:hover { background: var(--ak-accent); color: var(--ak-accent-fg); }
 .ak-voice__play:focus-visible, .ak-voice__download:focus-visible { outline: 2px solid var(--ak-focus); outline-offset: 2px; }   /* all: unset 把作用域的焦点环（:where，零特指度）也压掉了，这里补回 */
-.ak-voice__cond { display: block; width: max-content; max-width: 100%; margin-bottom: 4px; font: 600 max(10px, var(--ak-fs-cjk-min))/1 var(--ak-font-label); letter-spacing: .06em; padding: 3px 5px; background: var(--ak-bg-surface-3); color: var(--ak-fg-muted); }   /* 解锁 / 显示条件（提升至精英阶段1以查看 / 游戏内仅在每年1月1日-1月4日显示）：标题下面单独一行的灰标。挤在标题行里时，长条件在手机上把标题挤成一列一字、把整页撑宽；比栏宽还长时在灰标里折行 */
+.ak-voice__cond { display: block; box-sizing: border-box; width: max-content; max-width: 100%; margin-bottom: 4px; font: 600 max(10px, var(--ak-fs-cjk-min))/1 var(--ak-font-label); letter-spacing: .06em; padding: 3px 5px; background: var(--ak-bg-surface-3); color: var(--ak-fg-muted); overflow-wrap: break-word; overflow-wrap: anywhere; }   /* 解锁 / 显示条件（提升至精英阶段1以查看 / 游戏内仅在每年1月1日-1月4日显示）：标题下面单独一行的灰标。挤在标题行里时，长条件在手机上把标题挤成一列一字、把整页撑宽；比栏宽还长时在灰标里折行 */
 .ak-voice-list { border: 1px solid var(--ak-border); background: var(--ak-bg-surface); margin: 0 0 var(--ak-space-4); }
 .ak-voice-list > .ak-voice:last-child { border-bottom: 0; }
 .ak-voice-list > .ak-voice:hover { background: var(--ak-bg-hover); }
