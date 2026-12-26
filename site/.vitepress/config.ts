@@ -137,6 +137,7 @@ const sidebar: DefaultTheme.Sidebar = {
         { text: "道具一览", link: "/patterns/items" },
         { text: "道具页（干员需求）", link: "/patterns/item-demand" },
         { text: "后勤技能一览", link: "/patterns/riic" },
+        { text: "配音一览", link: "/patterns/cv-list" },
         { text: "公招计算器", link: "/patterns/recruit" },
         { text: "签名生成", link: "/patterns/ark-sign" },
         { text: "剧情页（剧情导航）", link: "/patterns/story" },
