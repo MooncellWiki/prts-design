@@ -48,10 +48,43 @@ a:focus-visible:where(.ak-scope:not(.skin-arknights *) *) { outline: 2px solid v
   font-family: revert; font-size: revert; font-weight: revert; line-height: revert;
   display: revert; list-style: revert; vertical-align: revert; white-space: revert; word-break: revert; overflow-wrap: revert;
 }
-/* 宿主正文里带类名上下文的几条（Vector 2022：.mw-body p 的段距 (0,1,1)、.mw-parser-output a 的 word-wrap (0,1,1)）：同特指度压回——
- * 只在 not-prose 子树里的段落 / 组件与 not-prose 里的链接上，组件在这些元素上写外边距 / 断词都用不低于 (0,1,1) 的选择器 */
-:where(.ak-scope:not(.skin-arknights *) *):is(.ak-not-prose p) { margin: revert; }
+/* 宿主正文里带类名上下文的规则（特指度 0,1,1）：
+ *   Vector 2022 / 旧版 Vector：.mw-body p / .vector-body p、.mw-body-content h1/h2、.vector-body h1–h6 / blockquote、.mw-parser-output a / table（≤639px）
+ *   Minerva：.content p（含 padding-bottom: 0.5em）、.content h1–h6（衬线字 / 行高 / 上下 padding / clear）、.content img（vertical-align: middle）、
+ *            .content table / caption（display: block / margin / overflow）、.content ul / ol / li、.content code / pre / kbd / samp / hr、a:not([href])
+ * 统一以同特指度 (0,1,1) 在组件样式之前压回浏览器默认：压过宿主，同时后续加载的组件标签限定规则 (0,1,1) 与微件 Vue scoped CSS (0,2,0) 仍可覆盖。 */
+:where(.ak-scope:not(.skin-arknights *) *):is(.ak-not-prose p, p[class^="ak-"], p[class*=" ak-"]) { margin: revert; padding-bottom: 0; }
 :where(.ak-scope:not(.skin-arknights *) *):is(.ak-not-prose a, a.ak-not-prose, a:is([class^="ak-"], [class*=" ak-"])) { overflow-wrap: revert; word-break: revert; }
+:where(.ak-scope:not(.skin-arknights *) *) a:not([href]):where(.ak-not-prose, .ak-not-prose *, [class^="ak-"], [class*=" ak-"]) { color: revert; font-weight: revert; text-decoration: revert; cursor: revert; }
+:where(.ak-scope:not(.skin-arknights *) *):is(.ak-not-prose :is(h1, h2, h3, h4, h5, h6), :is(h1, h2, h3, h4, h5, h6):is([class^="ak-"], [class*=" ak-"])) {
+  margin: revert; padding: revert; border: revert; color: revert;
+  font-family: revert; font-size: revert; font-weight: revert; line-height: revert;
+  display: revert; clear: revert; word-break: revert; overflow-wrap: revert;
+}
+:where(.ak-scope:not(.skin-arknights *) *):is(.ak-not-prose img, [class^="ak-"] > img, [class*=" ak-"] > img, img[class^="ak-"], img[class*=" ak-"]) { vertical-align: revert; }
+:where(.ak-scope:not(.skin-arknights *) *):is(.ak-not-prose :is(table, caption), :is(table, caption):is([class^="ak-"], [class*=" ak-"])) {
+  display: revert; margin: revert; overflow: revert; max-width: revert; box-sizing: revert; font-weight: revert; text-align: revert;
+}
+:where(.ak-scope:not(.skin-arknights *) *):is(.ak-not-prose table caption, table:is([class^="ak-"], [class*=" ak-"]) > caption) { background: revert; }
+:where(.ak-scope:not(.skin-arknights *) *):is(.ak-not-prose :is(ul, ol), :is(ul, ol):is([class^="ak-"], [class*=" ak-"])) { margin: revert; padding: revert; list-style: revert; }
+:where(.ak-scope:not(.skin-arknights *) *):is(.ak-not-prose li, li:is([class^="ak-"], [class*=" ak-"])) { margin: revert; }
+:where(.ak-scope:not(.skin-arknights *) *):is(.ak-not-prose :is(code, pre, kbd, samp, blockquote, hr), :is(code, pre, kbd, samp, blockquote, hr):is([class^="ak-"], [class*=" ak-"])) {
+  margin: revert; padding: revert; border: revert; border-radius: revert; background-color: revert; color: revert;
+  font-family: revert; font-size: revert; line-height: revert; height: revert; white-space: revert; overflow: revert;
+}
+/* Vector 的裸 textarea (0,0,1) 会压过第 4 段零特指度的 :where(textarea)：这里补同特指度 (0,0,1) 恢复，不破坏第 4 段与 base/forms.css 的逐条同步校验；
+ * 配套一条同特指度的校验失败边框色，避免默认边框色把第 4 段零特指度的红框盖掉 */
+textarea:where(.ak-scope:not(.skin-arknights *) *) { display: revert; width: revert; padding: 8px 10px; border-color: var(--ak-border-strong); }
+textarea:where(.ak-scope:not(.skin-arknights *) *):where(:user-invalid, [aria-invalid="true"]) { border-color: var(--ak-danger); }
+
+/* Minerva / MobileFrontend 特有的高特指度规则 (0,2,1)：严格限定在 :where(.skin-minerva) 下同特指度抵消——
+ *   1. MobileFrontend .mf-font-size-clientpref-* .content p：只兜底无 class（含空 class=""）的裸段落，不干扰带 class 的组件/微件段落（带类段落由组件自身或微件写 p.xxx (0,2,1)）；
+ *   2. Minerva .content .mw-parser-output h1–h6 { flex-grow: 1; flex-basis: 0; margin-left: 0 }：拉回自然宽度，需要 flex: 1 的组件标题（card / panel / dialog）在各自样式里以 (0,2,1) 声明；
+ *   3. Minerva .content li:last-child { margin-bottom: inherit }：拉回浏览器默认。 */
+:where(.skin-minerva) :is(.ak-scope.ak-not-prose, .ak-scope .ak-not-prose) p:where(:not([class]), [class=""]) { font-size: inherit; }
+:where(.skin-minerva) :is(.ak-scope.ak-not-prose, .ak-scope .ak-not-prose) :is(h1, h2, h3, h4, h5, h6),
+:where(.skin-minerva) .ak-scope :is(h1, h2, h3, h4, h5, h6):is([class^="ak-"], [class*=" ak-"]) { flex-grow: 0; flex-basis: auto; margin-left: revert; }
+:where(.skin-minerva) :is(.ak-scope.ak-not-prose, .ak-scope .ak-not-prose) li:last-child { margin-bottom: revert; }
 
 /* 4. 裸控件：组件里的 <button> / <input> / <select> / <textarea>（.ak-btn、.ak-tab、分页、勾选 / 单选、开关 …）的底子是 base/forms.css 的裸控件规则
  *    （去掉原生外观、字体跟正文、勾选框 / 单选的自绘脸），这里给作用域补同一套——与 base/forms.css 逐条对应、同步改。
@@ -115,6 +148,7 @@ label:where(.ak-scope:not(.skin-arknights *) *) { cursor: pointer; }
  * 这几条 (0,1,1) 会盖过组件写在 <a> 根节点上的 (0,1,0) 颜色——但宿主的同特指度规则本来就盖过了，这里只是把链接色换回继承色；
  * 根节点颜色不是继承色的链接型组件（.ak-btn / .ak-stage-code / .ak-op-card / .ak-item …）自己把颜色规则写到 :hover / :visited / :active 上（0,2,0+），
  * 与 Arknights 皮肤上的表现一致（那里 base/typography.css 的链接规则排除了 not-prose）。getComputedStyle 看不到 :visited，工具测不出来，只能靠这条约定。 */
-a:where(.ak-scope:not(.skin-arknights *) *):where(.ak-not-prose, .ak-not-prose *) { color: inherit; text-decoration: none; background: none; }
+a:where(.ak-scope:not(.skin-arknights *) *):where(.ak-not-prose, .ak-not-prose *) { color: inherit; text-decoration: none; background: none; border-radius: 0; }
+a:where(.ak-scope:not(.skin-arknights *) *):where([class^="ak-"], [class*=" ak-"]) { border-radius: 0; }
 a:is(:visited, :active):where(.ak-scope:not(.skin-arknights *) *):where(.ak-not-prose, .ak-not-prose *) { color: inherit; }
 a:is(:hover, :focus):where(.ak-scope:not(.skin-arknights *) *):where(.ak-not-prose, .ak-not-prose *) { color: inherit; text-decoration: none; }

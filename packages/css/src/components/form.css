@@ -4,6 +4,7 @@
 .ak-label { font-weight: 600; font-size: var(--ak-fs-sm); }
 .ak-label .req { color: var(--ak-danger); }
 .ak-help { font-size: var(--ak-fs-xs); color: var(--ak-fg-muted); }
+:where(.skin-minerva) .ak-scope p.ak-help { font-size: var(--ak-fs-xs); }
 .ak-help--error { color: var(--ak-danger); }
 .ak-input, .ak-select, .ak-textarea { box-sizing: border-box; font: inherit; font-size: var(--ak-fs-sm); color: var(--ak-fg); background: var(--ak-bg-surface); border: 1px solid var(--ak-border-strong); border-radius: var(--ak-radius-sm); padding: 0 10px; min-height: 36px; width: 100%; transition: border-color var(--ak-dur-fast), box-shadow var(--ak-dur-fast); }   /* border-box：MW 没有全局 box-sizing 重置，width:100% + padding 会在窄屏撑破容器 */
 .ak-textarea { padding: 8px 10px; min-height: 90px; line-height: 1.5; resize: vertical; }

@@ -12,14 +12,22 @@
     var HOSTS = {
       akds: ['../src/index.css'],   /* index.css 自己带 fonts.css */
       vector: ['vendor/vector/vector.css', '../src/fonts.css', '../src/standalone.css', 'vendor/vector/site.css'],   /* site.styles 在最后：MW 上 mw.loader 插入的样式排在它之前 */
+      'vector-legacy': ['vendor/vector-legacy/vector.css', '../src/fonts.css', '../src/standalone.css', 'vendor/vector-legacy/site.css'],
+      minerva: ['vendor/minerva/minerva.css', 'vendor/minerva/mobile-init.css', '../src/fonts.css', '../src/standalone.css', 'vendor/minerva/site.css'],
       bare: ['../src/fonts.css', '../src/standalone.css']
     };
-    var host = new URLSearchParams(location.search).get('host');
+    var qs = new URLSearchParams(location.search);
+    var host = qs.get('host');
     if (!HOSTS.hasOwnProperty(host)) host = 'akds';
     var html = document.documentElement;
     html.setAttribute('data-host', host);
-    /* 现网 Vector 2022（MW 1.43.9，2026-09-28）<html> 上的特性类；主题类（skin-theme-clientpref-*）由 preview.js 打 */
+    /* 现网 Vector 2022（MW 1.43.9）<html> 上的特性类；主题类（skin-theme-clientpref-*）由 preview.js 打 */
     if (host === 'vector') html.className += ' vector-feature-language-in-header-enabled vector-feature-language-in-main-page-header-disabled vector-feature-sticky-header-disabled vector-feature-page-tools-pinned-disabled vector-feature-toc-pinned-clientpref-1 vector-feature-main-menu-pinned-disabled vector-feature-limited-width-clientpref-1 vector-feature-limited-width-content-enabled vector-feature-custom-font-size-clientpref-0 vector-feature-appearance-pinned-clientpref-1 vector-feature-night-mode-disabled vector-toc-available';
+    /* 现网 m.prts.wiki（MobileFrontend）<html> 上的段落字号偏好类，默认 regular；支持 ?mfsize=small|regular|large|xlarge */
+    if (host === 'minerva') {
+      var mfsize = qs.get('mfsize') || 'regular';
+      if (/^(small|regular|large|xlarge)$/.test(mfsize)) html.className += ' mf-font-size-clientpref-' + mfsize;
+    }
     HOSTS[host].forEach(function (href) { document.write('<link rel="stylesheet" href="' + href + '">'); });
   })();
 </script>
@@ -34,33 +42,44 @@
   html[data-host="akds"] body { padding: 24px; }
 </style>
 <meta name="robots" content="noindex">
+<style>
+  /* 反向回归探针：模拟微件 <style scoped>（在 standalone.css 与 site.styles 之后加载），确保 scope.css 的重置不会反过来压死组件样式 */
+  p.probe-scoped-p[data-v-probe] { font-size: 13px; padding-bottom: 7px; margin: 2px 0; }
+  .probe-scoped-h3[data-v-probe] { margin: 0; padding: 0; font-size: 15px; font-weight: 700; line-height: 1.3; }
+</style>
 </head>
 <body>
 <div class="gallery-bar" role="navigation" aria-label="对照页">
   <strong>跨宿主对照</strong>
-  <span>宿主：<a href="?host=akds" data-host-link="akds">Arknights 皮肤</a> · <a href="?host=vector" data-host-link="vector">Vector 2022</a> · <a href="?host=bare" data-host-link="bare">站外</a></span>
+  <span>宿主：<a href="?host=akds" data-host-link="akds">Arknights 皮肤</a> · <a href="?host=vector" data-host-link="vector">Vector 2022</a> · <a href="?host=vector-legacy" data-host-link="vector-legacy">旧版 Vector</a> · <a href="?host=minerva" data-host-link="minerva">Minerva</a> · <a href="?host=bare" data-host-link="bare">站外</a></span>
   <span>主题：<button type="button" onclick="akdsSetTheme('dark')">终端（暗）</button> <button type="button" onclick="akdsSetTheme('light')">档案（亮）</button> <button type="button" onclick="akdsSetTheme('os')">跟随系统</button></span>
   <span id="gallery-note"></span>
 </div>
 <div id="page"><main id="content"><div id="bodyContent"><div id="mw-content-text"><div id="parser"><div id="gallery-root" style="width: 1000px; max-width: none; margin: 0; padding: 0">
 <script>
-  /* 各宿主的类：akds 与 vector 照各自皮肤的正文容器嵌套，bare 只有 .ak-scope */
+  /* 各宿主的类：各皮肤照各自现网的正文容器嵌套，bare 只有 .ak-scope */
   (function () {
+    var qs = new URLSearchParams(location.search);
     var host = document.documentElement.getAttribute('data-host');
     var CLS = {
       akds: { body: 'skin-arknights', page: '', content: '', bodyContent: 'ak-body', 'mw-content-text': 'mw-body-content', parser: 'mw-parser-output', 'gallery-root': '' },
       vector: { body: 'skin--responsive skin-vector skin-vector-search-vue mediawiki ltr sitedir-ltr mw-hide-empty-elt ns-0 ns-subject skin-vector-2022 action-view', page: 'mw-page-container', content: 'mw-body', bodyContent: 'vector-body', 'mw-content-text': 'mw-body-content', parser: 'mw-parser-output', 'gallery-root': 'ak-scope' },
+      'vector-legacy': { body: 'skin--responsive skin-vector skin-vector-legacy mediawiki ltr sitedir-ltr mw-hide-empty-elt ns-0 ns-subject action-view', page: '', content: 'mw-body', bodyContent: 'vector-body', 'mw-content-text': 'mw-body-content', parser: 'mw-parser-output', 'gallery-root': 'ak-scope' },
+      minerva: { body: 'skin--responsive skin-minerva mediawiki ltr sitedir-ltr mw-hide-empty-elt ns-0 ns-subject action-view', page: '', content: 'mw-body', bodyContent: 'content', 'mw-content-text': 'mw-body-content', parser: 'mw-parser-output', 'gallery-root': 'ak-scope' },
       bare: { body: '', page: '', content: '', bodyContent: '', 'mw-content-text': '', parser: '', 'gallery-root': 'ak-scope' }
     }[host];
     for (var id in CLS) (id === 'body' ? document.body : document.getElementById(id)).className = CLS[id];
+    var w = qs.get('w');
+    if (w && /^\d+$/.test(w)) document.getElementById('gallery-root').style.width = w + 'px';
     document.querySelectorAll('[data-host-link]').forEach(function (a) {
       a.href = '?host=' + a.getAttribute('data-host-link') + location.search.replace(/^\?/, '&').replace(/&host=[^&]*/, '');
       if (a.getAttribute('data-host-link') === host) a.setAttribute('aria-current', 'true');
     });
-    if (host === 'vector') {   /* 夹具不在（站点上不发布）：提示一行，页面照常（等于站外宿主） */
+    var PROBE = { vector: 'vendor/vector/vector.css', 'vector-legacy': 'vendor/vector-legacy/vector.css', minerva: 'vendor/minerva/minerva.css' };
+    if (PROBE[host]) {   /* 夹具不在（站点上不发布）：提示一行，页面照常（等于站外宿主） */
       var probe = new XMLHttpRequest();
-      probe.open('HEAD', 'vendor/vector/vector.css');
-      probe.onload = function () { if (probe.status !== 200) document.getElementById('gallery-note').textContent = 'Vector 样式夹具不随站点发布（在仓库的 preview/vendor/vector/，只作回归测试）：本地打开对照页才有，现在等于站外宿主'; };
+      probe.open('HEAD', PROBE[host]);
+      probe.onload = function () { if (probe.status !== 200) document.getElementById('gallery-note').textContent = '宿主样式夹具不随站点发布（在仓库的 preview/vendor/，只作回归测试）：本地打开对照页才有，现在等于站外宿主'; };
       probe.send();
     }
   })();
@@ -187,6 +206,33 @@
 <div class="ak-flex-col ak-gap-6"><div role="radiogroup" aria-label="部署位置" class="ak-check-group"><label style="" class="ak-check"><input type="radio" name="v-0" value="any" checked>不限</label><label style="" class="ak-check"><input type="radio" name="v-0" value="melee">近战位</label><label style="" class="ak-check"><input type="radio" name="v-0" value="ranged">远程位</label></div><div role="radiogroup" aria-label="模组" class="ak-check-group ak-check-group--vertical"><label style="" class="ak-check ak-check--sm"><input type="radio" name="v-1" value>陈证章（原型）</label><label style="" class="ak-check ak-check--sm"><input type="radio" name="v-1" value="x" checked>罗德岛制式剑 · SWO-X</label><label style="" class="ak-check ak-check--sm is-disabled"><input type="radio" name="v-1" value="y" disabled>往昔时光 · SWO-Y（未解锁）</label></div></div>
 <!-- Switch/Basic -->
 <div class="ak-flex ak-wrap ak-gap-6 ak-items-center"><label style="" class="ak-switch"><input checked type="checkbox" role="switch"><span>显示潜能加成</span></label><label style="" class="ak-switch"><input type="checkbox" role="switch"><span>信赖满</span></label><label style="" class="ak-switch ak-switch--sm"><input type="checkbox" role="switch"><span>演示：特别开放周</span></label><label style="" class="ak-switch is-disabled"><input checked type="checkbox" role="switch" disabled><span>已开启（禁用）</span></label><label style="" class="ak-switch is-disabled"><input type="checkbox" role="switch" disabled><span>已关闭（禁用）</span></label></div>
+</section>
+
+<h2 class="gallery-h">宿主隔离边界（not-prose / 标题 / 表格 / 段落 / 裸控件 / 反向探针）</h2>
+<section data-gallery="host-isolation">
+<div class="ak-not-prose ak-flex-col ak-gap-4">
+  <div class="ak-fs-xs">
+    <p>无类裸段落（继承父容器 xs 字号）</p>
+    <p class="">空 class 裸段落（Vue 动态类常见形态）</p>
+  </div>
+  <p class="ak-help">组件帮助文案（p.ak-help）</p>
+  <p class="ak-help ak-help--error">错误提示（p.ak-help--error）</p>
+  <p class="ak-fs-sm ak-m-0">工具类段落（p.ak-fs-sm.ak-m-0）</p>
+  <p class="probe-scoped-p" data-v-probe>微件 scoped 带标签限定段落（13px / 7px）</p>
+  <div><a href="#probe">not-prose 内 UI 链接（无圆角）</a></div>
+  <div class="ak-heading"><h2 class="ak-heading__title">区块二级标题</h2><span class="ak-heading__en">SECTION</span></div>
+  <div class="ak-panel"><div class="ak-panel__head"><h2 class="ak-panel__title">面板二级标题</h2></div><div class="ak-panel__body"><p>面板内裸段落</p></div></div>
+  <div class="ak-card"><div class="ak-card__header"><h2 class="ak-card__title">卡片二级标题</h2></div><div class="ak-card__body"><div class="ak-flex ak-items-baseline ak-gap-2"><h3 class="probe-scoped-h3" data-v-probe>后勤技能名</h3><span class="ak-fs-xs ak-fg-muted">效率 30</span></div></div></div>
+  <table class="ak-table ak-table--compact"><caption>出兵表</caption><thead><tr><th>波次</th><th>敌人</th></tr></thead><tbody><tr><td>1</td><td>源石虫</td></tr></tbody></table>
+  <ul><li>无序列表项一</li><li>无序列表项二</li></ul>
+  <ol><li>有序列表项一</li><li>有序列表项二</li></ol>
+  <div><code>inline_code</code></div>
+  <pre>preformatted block</pre>
+  <blockquote>not-prose 引用块</blockquote>
+  <hr>
+  <div><img src="assets/skill/chen_1.png" width="24" height="24" alt=""></div>
+  <div class="ak-grid-2 ak-gap-4"><textarea aria-label="裸多行输入"></textarea><textarea aria-label="错误多行输入" aria-invalid="true"></textarea></div>
+</div>
 </section>
 
 </div></div></div></div></main></div>

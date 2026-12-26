@@ -1,16 +1,17 @@
 /*! PRTS Design · components/dropdown.css — Dropdown / Menu 下拉菜单 · 依赖：tokens.css */
 /* ═══ Dropdown / Menu ═══ */
 .ak-dropdown { position: relative; display: inline-block; }
-.ak-menu { position: absolute; top: calc(100% + 4px); left: 0; min-width: 180px; z-index: var(--ak-z-dropdown);
+.ak-menu, ul.ak-menu { position: absolute; top: calc(100% + 4px); left: 0; min-width: 180px; z-index: var(--ak-z-dropdown);
   max-width: min(92vw, 360px); max-height: min(70vh, 560px); overflow-y: auto;   /* 长菜单（MW 工具箱 + Gadget 追加的项）在卡片内滚，不撑出视口。不写 overscroll-behavior:contain：菜单没有遮罩、跟着文档走，滚到头 / 没有内滚时滚轮要照常带动页面（contain 在没有内滚时也会吞掉滚轮，矮窗口里卡片出了视口就再也滚不到） */
   background: var(--ak-bg-surface); border: 1px solid var(--ak-border); box-shadow: var(--ak-shadow-lg); padding: 4px 0 0; margin: 0; list-style: none; }   /* 底部不留内边距：最后一项的悬停底色要贴到卡片底边（同 .ak-flyout）；顶部 4px 给小标题 / 抬头留呼吸 */
 .ak-menu--right { left: auto; right: 0; }
+.ak-menu > li, .ak-menu > li:last-child { margin: 0; }
 .ak-menu li::before { display: none !important; }
 .ak-menu__item, .ak-menu a { display: flex; align-items: center; gap: var(--ak-space-2); padding: 7px 14px; font-size: var(--ak-fs-sm); color: var(--ak-fg); text-decoration: none; cursor: pointer; white-space: nowrap; border-left: 2px solid transparent; }
 .ak-menu__item:hover, .ak-menu a:hover { background: var(--ak-bg-hover); border-left-color: var(--ak-accent); text-decoration: none; color: var(--ak-fg); }
 .ak-menu__item.is-active { color: var(--ak-accent); border-left-color: var(--ak-accent); }
 .ak-menu__item--danger { color: var(--ak-danger); }
-.ak-menu__sep { height: 1px; background: var(--ak-border); margin: 0 0 4px; }   /* 线上方不留空：上一项的悬停底色贴到分隔线；线下 4px 给下一项 / 小标题 */
+.ak-menu__sep, .ak-menu > li.ak-menu__sep { height: 1px; background: var(--ak-border); margin: 0 0 4px; }   /* 线上方不留空：上一项的悬停底色贴到分隔线；线下 4px 给下一项 / 小标题 */
 .ak-menu__label { padding: 6px 14px 2px; font: 700 var(--ak-fs-overline)/1 var(--ak-font-label); text-transform: uppercase; letter-spacing: var(--ak-tracking-overline); color: var(--ak-fg-subtle); }
 /* 分组菜单：.ak-menu（此时是 div）里若干 nav.ak-menu__group > .ak-menu__label + ul——MW 门户（#p-cactions / #p-tb …）原样塞进卡片时用；组之间一条分隔线 */
 .ak-menu__group > ul { margin: 0; padding: 0; list-style: none; }

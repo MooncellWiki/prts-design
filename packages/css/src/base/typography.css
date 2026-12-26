@@ -119,14 +119,14 @@ a.external:not(:where(.ak-not-prose, .ak-not-prose *)) { color: var(--ak-link-ex
 .mw-parser-output li > ul:not(:where(.ak-not-prose, .ak-not-prose *)), .mw-parser-output li > ol:not(:where(.ak-not-prose, .ak-not-prose *)) { margin-bottom: 0; }
 
 /* Emphasis / misc inline */
-hr { border: 0; height: 1px; background: var(--ak-border); margin: var(--ak-space-section) 0; }
+hr:not(:where(.ak-not-prose, .ak-not-prose *)) { border: 0; height: 1px; background: var(--ak-border); margin: var(--ak-space-section) 0; }
 /* 单元格里的 hr 是格内分隔（肉鸽深入探索「初始钱盒」把通宝与「查看钱盒」按钮隔开、干员页技能格），32px 会在线的上下各空出一行；
  * 旧皮肤是 .2em，这里收到 8px */
-.mw-parser-output :where(td, th) hr { margin: var(--ak-space-2) 0; }
+.mw-parser-output :where(td, th) hr:not(:where(.ak-not-prose, .ak-not-prose *)) { margin: var(--ak-space-2) 0; }
 .mw-parser-output hr.ak-hr-accent { height: 2px; background: linear-gradient(90deg, var(--ak-accent) 0 96px, var(--ak-border) 96px); }
 abbr[title] { text-decoration: underline dotted; text-underline-offset: 2px; cursor: help; }
 mark { background: var(--ak-mark-bg); color: inherit; padding: 0 .15em; }   /* 淡青底（tokens.css --ak-mark-bg 有取舍说明）：与 :target 引用 / tr.is-hl / 面板当前项同一套高亮语言，不是荧光笔黄 */
-kbd { font-family: var(--ak-font-mono); font-size: .85em; padding: .1em .4em; border: 1px solid var(--ak-border-strong); border-bottom-width: 2px; background: var(--ak-bg-surface-2); }
+kbd:not(:where(.ak-not-prose, .ak-not-prose *)) { font-family: var(--ak-font-mono); font-size: .85em; padding: .1em .4em; border: 1px solid var(--ak-border-strong); border-bottom-width: 2px; background: var(--ak-bg-surface-2); }
 sup, sub { line-height: 0; }
 
 /* Blockquote / poem */
@@ -141,9 +141,9 @@ sup, sub { line-height: 0; }
 .mw-parser-output .poem:not(:where(.ak-not-prose, .ak-not-prose *, td *, th *)) { padding-left: var(--ak-space-4); border-left: 1px solid var(--ak-border); }
 
 /* Code */
-code, .mw-code, pre, tt { font-family: var(--ak-font-mono); font-size: .9em; }
-:not(pre) > code { background: var(--ak-bg-surface-2); border: 1px solid var(--ak-border); padding: .1em .35em; color: var(--ak-fg); }
-pre, .mw-code, .mw-highlight pre {
+:is(code, .mw-code, pre, tt):not(:where(.ak-not-prose, .ak-not-prose *)) { font-family: var(--ak-font-mono); font-size: .9em; }
+:not(pre) > code:not(:where(.ak-not-prose, .ak-not-prose *)) { background: var(--ak-bg-surface-2); border: 1px solid var(--ak-border); padding: .1em .35em; color: var(--ak-fg); }
+:is(pre, .mw-code, .mw-highlight pre):not(:where(.ak-not-prose, .ak-not-prose *)) {
   background: var(--ak-bg-inset); border: 1px solid var(--ak-border); border-left-width: 3px;
   border-image: linear-gradient(to right, var(--ak-accent) 3px, var(--ak-border) 3px) 1 1 1 3;   /* 色条与细框直角拼接，不让 border 斜接出斜边（tokens.css §Shape） */
   padding: var(--ak-space-3) var(--ak-space-4); overflow-x: auto; line-height: 1.55; color: var(--ak-fg);
@@ -152,6 +152,6 @@ pre, .mw-code, .mw-highlight pre {
 /* 正文里的 pre 折行，同核心 mediawiki.skinning 的 elements（T2260；皮肤没开这一项）：行首空格、<pre> 标签、Flow 留言都产出 pre，
  * 中文帖子习惯行首空两格当段首缩进，整帖就成了一块 pre，不折行是一段一行、横向滚出几千像素。
  * 代码不折：SyntaxHighlight 的 .mw-highlight pre、代码页的 .mw-code 照旧横向滚动（行号钉在左侧）。:where() 让特指度同 pre，Gadget / 页面样式一条 pre 规则就能改回 */
-pre:where(:not(.mw-code, .mw-highlight pre)) { white-space: pre-wrap; overflow-wrap: break-word; }
+pre:where(:not(.mw-code, .mw-highlight pre, .ak-not-prose, .ak-not-prose *)) { white-space: pre-wrap; overflow-wrap: break-word; }
 .mw-highlight { margin: 0 0 var(--ak-space-4); }
 .mw-highlight .linenos { color: var(--ak-fg-subtle); user-select: none; padding-right: 1em; border-right: 1px solid var(--ak-border); }

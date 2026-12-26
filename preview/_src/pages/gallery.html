@@ -4,6 +4,11 @@ title: PRTS Design · 跨宿主对照
 -->
 <!--head
 <meta name="robots" content="noindex">
+<style>
+  /* 反向回归探针：模拟微件 <style scoped>（在 standalone.css 与 site.styles 之后加载），确保 scope.css 的重置不会反过来压死组件样式 */
+  p.probe-scoped-p[data-v-probe] { font-size: 13px; padding-bottom: 7px; margin: 2px 0; }
+  .probe-scoped-h3[data-v-probe] { margin: 0; padding: 0; font-size: 15px; font-weight: 700; line-height: 1.3; }
+</style>
 -->
 <!-- 组件 HTML 取自 Vue 示例的渲染结果（= 文档站各示例「HTML」页签里的结构；下拉菜单手动打开）；每块外层 <section data-gallery="…">，
      e2e/hosts.spec.ts 以 akds 宿主为基准，逐元素比对 vector / bare 宿主里同一块的计算样式。增删示例不必改脚本。
@@ -127,4 +132,31 @@ title: PRTS Design · 跨宿主对照
 <div class="ak-flex-col ak-gap-6"><div role="radiogroup" aria-label="部署位置" class="ak-check-group"><label style="" class="ak-check"><input type="radio" name="v-0" value="any" checked>不限</label><label style="" class="ak-check"><input type="radio" name="v-0" value="melee">近战位</label><label style="" class="ak-check"><input type="radio" name="v-0" value="ranged">远程位</label></div><div role="radiogroup" aria-label="模组" class="ak-check-group ak-check-group--vertical"><label style="" class="ak-check ak-check--sm"><input type="radio" name="v-1" value>陈证章（原型）</label><label style="" class="ak-check ak-check--sm"><input type="radio" name="v-1" value="x" checked>罗德岛制式剑 · SWO-X</label><label style="" class="ak-check ak-check--sm is-disabled"><input type="radio" name="v-1" value="y" disabled>往昔时光 · SWO-Y（未解锁）</label></div></div>
 <!-- Switch/Basic -->
 <div class="ak-flex ak-wrap ak-gap-6 ak-items-center"><label style="" class="ak-switch"><input checked type="checkbox" role="switch"><span>显示潜能加成</span></label><label style="" class="ak-switch"><input type="checkbox" role="switch"><span>信赖满</span></label><label style="" class="ak-switch ak-switch--sm"><input type="checkbox" role="switch"><span>演示：特别开放周</span></label><label style="" class="ak-switch is-disabled"><input checked type="checkbox" role="switch" disabled><span>已开启（禁用）</span></label><label style="" class="ak-switch is-disabled"><input type="checkbox" role="switch" disabled><span>已关闭（禁用）</span></label></div>
+</section>
+
+<h2 class="gallery-h">宿主隔离边界（not-prose / 标题 / 表格 / 段落 / 裸控件 / 反向探针）</h2>
+<section data-gallery="host-isolation">
+<div class="ak-not-prose ak-flex-col ak-gap-4">
+  <div class="ak-fs-xs">
+    <p>无类裸段落（继承父容器 xs 字号）</p>
+    <p class="">空 class 裸段落（Vue 动态类常见形态）</p>
+  </div>
+  <p class="ak-help">组件帮助文案（p.ak-help）</p>
+  <p class="ak-help ak-help--error">错误提示（p.ak-help--error）</p>
+  <p class="ak-fs-sm ak-m-0">工具类段落（p.ak-fs-sm.ak-m-0）</p>
+  <p class="probe-scoped-p" data-v-probe>微件 scoped 带标签限定段落（13px / 7px）</p>
+  <div><a href="#probe">not-prose 内 UI 链接（无圆角）</a></div>
+  <div class="ak-heading"><h2 class="ak-heading__title">区块二级标题</h2><span class="ak-heading__en">SECTION</span></div>
+  <div class="ak-panel"><div class="ak-panel__head"><h2 class="ak-panel__title">面板二级标题</h2></div><div class="ak-panel__body"><p>面板内裸段落</p></div></div>
+  <div class="ak-card"><div class="ak-card__header"><h2 class="ak-card__title">卡片二级标题</h2></div><div class="ak-card__body"><div class="ak-flex ak-items-baseline ak-gap-2"><h3 class="probe-scoped-h3" data-v-probe>后勤技能名</h3><span class="ak-fs-xs ak-fg-muted">效率 30</span></div></div></div>
+  <table class="ak-table ak-table--compact"><caption>出兵表</caption><thead><tr><th>波次</th><th>敌人</th></tr></thead><tbody><tr><td>1</td><td>源石虫</td></tr></tbody></table>
+  <ul><li>无序列表项一</li><li>无序列表项二</li></ul>
+  <ol><li>有序列表项一</li><li>有序列表项二</li></ol>
+  <div><code>inline_code</code></div>
+  <pre>preformatted block</pre>
+  <blockquote>not-prose 引用块</blockquote>
+  <hr>
+  <div><img src="assets/skill/chen_1.png" width="24" height="24" alt=""></div>
+  <div class="ak-grid-2 ak-gap-4"><textarea aria-label="裸多行输入"></textarea><textarea aria-label="错误多行输入" aria-invalid="true"></textarea></div>
+</div>
 </section>

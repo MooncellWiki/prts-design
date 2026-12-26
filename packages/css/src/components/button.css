@@ -1,6 +1,6 @@
 /*! PRTS Design · components/button.css — Button 按钮 · Button group · 依赖：tokens.css */
 /* ═══ Button ═══ */
-.ak-btn {
+.ak-btn, a.ak-btn {
   --_bg: var(--ak-bg-surface-2); --_fg: var(--ak-fg); --_bd: var(--ak-border-strong);
   display: inline-flex; align-items: center; justify-content: center; gap: var(--ak-space-2);
   min-height: 36px; padding: 0 var(--ak-space-4); font: 600 var(--ak-fs-sm)/1 var(--ak-font-body);

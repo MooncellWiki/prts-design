@@ -25,7 +25,8 @@ mkdir -p "$out"
 cp -R site/.vitepress/dist/. "$out/"
 rm -rf "$out/preview/_src"                      # 页面源（scripts/build-preview.py 的输入），不上站
 cp -R _build/storybook "$out/storybook"
-rm -rf "$out/preview/vendor/vector" "$out/storybook/preview/vendor/vector"   # Vector 样式夹具（GPL / 站点样式，入库只作回归测试）不上站；站上的对照页 / Storybook 选 Vector 宿主时只提示一行
+rm -rf "$out/preview/vendor/vector" "$out/preview/vendor/vector-legacy" "$out/preview/vendor/minerva" \
+  "$out/storybook/preview/vendor/vector" "$out/storybook/preview/vendor/vector-legacy" "$out/storybook/preview/vendor/minerva"   # 宿主皮肤样式夹具（GPL / 站点样式，入库只作回归测试）不上站；站上的对照页 / Storybook 选对应宿主时只提示一行
 
 # 跳转页：redirect <输出文件> <目标> <站点首页>（目标、首页都相对输出文件）
 redirect() {

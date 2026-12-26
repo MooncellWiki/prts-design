@@ -1,6 +1,7 @@
 /*! PRTS Design · components/table.css — Table 数据表（非 wikitable） · 依赖：tokens.css */
 /* ═══ Table helpers (design-system table, 非 wikitable) ═══ */
-.ak-table { width: 100%; border-collapse: collapse; border-spacing: 0; font-size: var(--ak-fs-sm); background: var(--ak-bg-surface); border: 1px solid var(--ak-border); }
+.ak-table, table.ak-table { display: table; width: 100%; max-width: none; margin: 0; overflow: visible; border-collapse: collapse; border-spacing: 0; font-size: var(--ak-fs-sm); background: var(--ak-bg-surface); border: 1px solid var(--ak-border); }
+.ak-table > caption, table.ak-table > caption { display: table-caption; background: revert; font-weight: inherit; text-align: revert; }
 .ak-table th, .ak-table td { padding: 8px 12px; border-bottom: 1px solid var(--ak-border); text-align: left; vertical-align: middle; }
 .ak-table thead th { background: var(--ak-bg-surface-2); font: 700 var(--ak-fs-xs)/1.3 var(--ak-font-body); text-transform: uppercase; letter-spacing: .04em; color: var(--ak-fg-secondary); border-bottom: 2px solid var(--ak-border-strong); }
 .ak-table tbody tr:hover td { background: var(--ak-bg-hover); }
