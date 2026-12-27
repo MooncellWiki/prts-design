@@ -84,13 +84,45 @@ PRTS 中的属性表和信息表经常将 `th` 竖排用作行头。皮肤会自
 
 ::: tip 宽表滚动与折叠表格
 - 桌面端遇到超宽表格时，可在外层包裹 `<div class="ak-table-scroll">` 实现横向滚动。
-- 手机端（`≤ 639px`）下，所有 `wikitable` 会自动转为可横向滚动的块级容器，无需手动包裹。详见[皮肤骨架 · 响应式](/chrome/responsive)。
+- 手机端（`≤ 639px`）下，`wikitable` 会自动转为可横向滚动的块级容器，无需手动包裹。详见[皮肤骨架 · 响应式](/chrome/responsive)。表格行内写了 `display:table` 时这条不生效，请删掉该写法，或照样包一层 `ak-table-scroll`。
 - 可折叠表格在收起状态（`mw-collapsed`）下仅显示标题行，且会自动撑满原表格宽度，不会因标题文字较短而塌缩。
 :::
 
 ::: details 实现细节：`th.ak-th-accent` 的色条绘制
 在 `border-collapse: collapse` 的表格中，`border-image` 无法生效；如果直接写 3px 的 `border-top`，又会在转角处与 1px 竖线斜接出缺口。因此 `th.ak-th-accent` 是把 3px 青色条直接绘制在表头单元格内部，保持绝对直角。
 :::
+
+## 列数很多的表
+
+横向滚动只解决「撑宽页面」，不解决「看不清」。表格宽度为 `100%` 而列数又多时，浏览器会先把每一列压到最窄。中文可以在任意两个字之间断行，表头于是变成一字一行，此时表格并没有超出容器，也就不会出现滚动条。十列以上的表建议同时做到三点：
+
+- **单元格不折行**：让各列保持内容宽度，放不下时才在表内滚动。
+- **名称列固定在左侧**：横滑之后仍能看出这一行是谁。
+- **整表标题靠左**：跨列标题默认居中，窄屏上会落在可见范围之外。
+
+```html demo
+<div class="ak-table-scroll" style="max-width:360px"><table class="wikitable" style="width:100%;white-space:nowrap">
+<tr><th colspan="9" style="text-align:left">敌方情报</th></tr>
+<tr><th style="position:sticky;left:-1px;z-index:1">敌人</th><th>数量</th><th>地位级别</th><th>生命值</th><th>攻击力</th><th>防御力</th><th>法术抗性</th><th>攻击间隔</th><th>移动速度</th></tr>
+<tr><td style="position:sticky;left:-1px;z-index:1;background:var(--ak-bg-surface)">源石虫</td><td class="num">12</td><td>普通</td><td class="num">550</td><td class="num">130</td><td class="num">0</td><td class="num">0</td><td class="num">1.7</td><td class="num">1</td></tr>
+<tr><td style="position:sticky;left:-1px;z-index:1;background:var(--ak-bg-surface)">士兵</td><td class="num">8</td><td>普通</td><td class="num">1650</td><td class="num">200</td><td class="num">100</td><td class="num">0</td><td class="num">2</td><td class="num">1.1</td></tr>
+</table></div>
+```
+
+`left` 写 `-1px` 是为了盖住合并边框露出的 1px。固定列必须自带不透明底色，否则滚动时会透出后面的数字。同一组样式在模板里应写进 TemplateStyles，不必逐格重复：
+
+```css
+.my-table > * > tr > th,
+.my-table > * > tr > td { white-space: nowrap; }
+.my-table > * > tr > :first-child { position: sticky; left: -1px; z-index: 1; }
+.my-table > * > tr > td:first-child { background: var(--ak-bg-surface); }
+@media print {
+  .my-table > * > tr > th,
+  .my-table > * > tr > td { white-space: normal; }
+}
+```
+
+纸面无法滚动，打印时要放开换行。如果手机上需要逐项阅读而不是横向比较，改为一行一张卡片更合适。
 
 ## 其他表格与表单适配
 
