@@ -157,3 +157,110 @@ for (const { host, mfsize, label } of [
     expect(count, `${label}：${count} 处与 akds 不同（完整列表见附件）\n${report(out, 15)}\n`).toBe(0);
   });
 }
+
+test('标签限定基础规则不压过单类修饰符（a.ak-btn / ul.ak-menu）', async ({ page }) => {
+  await page.goto('/preview/home.html?theme=dark&demo=0', { waitUntil: 'networkidle' });
+  const prefs = await page.evaluate(() => {
+    const el = document.getElementById('ak-prefs-toggle')!;
+    const cs = getComputedStyle(el);
+    return {
+      paddingLeft: cs.paddingLeft,
+      paddingRight: cs.paddingRight,
+      width: el.getBoundingClientRect().width,
+    };
+  });
+  expect(prefs.paddingLeft, '#ak-prefs-toggle 不应吃默认水平内边距').toBe('0px');
+  expect(prefs.paddingRight, '#ak-prefs-toggle 不应吃默认水平内边距').toBe('0px');
+  expect(prefs.width, '#ak-prefs-toggle 外宽应为 38px（36 + 2×1px 边框）').toBe(38);
+
+  // 页眉眼镜按钮（a.ak-btn.ak-btn--icon.ak-header__prefs）在 :visited / :visited:hover 下保持次要色与主色悬停
+  await page.addStyleTag({ content: '*, *::before, *::after { transition: none !important; }' });
+  const homeCdp = await page.context().newCDPSession(page);
+  await homeCdp.send('DOM.enable');
+  await homeCdp.send('CSS.enable');
+  const { root: homeRoot } = await homeCdp.send('DOM.getDocument');
+  const { nodeId: prefsNodeId } = await homeCdp.send('DOM.querySelector', {
+    nodeId: homeRoot.nodeId,
+    selector: '#ak-prefs-toggle',
+  });
+  const prefsColors = await page.evaluate(() => {
+    const el = document.getElementById('ak-prefs-toggle')!;
+    const probe = document.createElement('span');
+    probe.style.color = 'var(--ak-theme-accent)';
+    el.parentElement!.append(probe);
+    const accent = getComputedStyle(probe).color;
+    probe.remove();
+    return { fg2: getComputedStyle(el).color, accent };
+  });
+  await homeCdp.send('CSS.forcePseudoState', { nodeId: prefsNodeId, forcedPseudoClasses: ['visited'] });
+  const prefsVisited = Object.fromEntries((await homeCdp.send('CSS.getComputedStyleForNode', { nodeId: prefsNodeId })).computedStyle.map(p => [p.name, p.value]));
+  expect(prefsVisited.color, '#ak-prefs-toggle:visited 保持未访问图标色').toBe(prefsColors.fg2);
+  await homeCdp.send('CSS.forcePseudoState', { nodeId: prefsNodeId, forcedPseudoClasses: ['visited', 'hover'] });
+  const prefsVisitedHover = Object.fromEntries((await homeCdp.send('CSS.getComputedStyleForNode', { nodeId: prefsNodeId })).computedStyle.map(p => [p.name, p.value]));
+  expect(prefsVisitedHover.color, '#ak-prefs-toggle:visited:hover 变为活动主色').toBe(prefsColors.accent);
+
+  await page.goto('/preview/gallery.html?host=akds&theme=dark&demo=0', { waitUntil: 'networkidle' });
+  const mods = await page.evaluate(() => {
+    const aPrimarySm = document.querySelector<HTMLElement>('[data-gallery="button"] a.ak-btn--primary.ak-btn--sm')!;
+    const btnPrimary = document.querySelector<HTMLElement>('[data-gallery="button"] button.ak-btn--primary')!;
+    const aIcon = document.querySelector<HTMLElement>('[data-gallery="button"] a.ak-btn--icon')!;
+    const wrap = document.createElement('div');
+    wrap.style.width = '300px';
+    wrap.innerHTML = `<a class="ak-btn ak-btn--xl ak-btn--block" href="#">XL Block</a>
+      <a class="external text ak-btn ak-btn--primary" href="https://example.org">外链主按钮</a>
+      <div class="ak-dropdown is-open" style="position:relative;width:300px">
+        <ul class="ak-menu ak-menu--right"><li class="ak-menu__item">项</li></ul>
+      </div>`;
+    document.getElementById('gallery-root')!.append(wrap);
+    const aXl = wrap.querySelector<HTMLElement>('a.ak-btn--xl')!;
+    const aExt = wrap.querySelector<HTMLElement>('a.external.ak-btn--primary')!;
+    const ulRight = wrap.querySelector<HTMLElement>('ul.ak-menu--right')!;
+    const dropdownRect = ulRight.parentElement!.getBoundingClientRect();
+    const ulRect = ulRight.getBoundingClientRect();
+    return {
+      aPrimaryBg: getComputedStyle(aPrimarySm).backgroundColor,
+      aPrimaryFg: getComputedStyle(aPrimarySm).color,
+      btnPrimaryBg: getComputedStyle(btnPrimary).backgroundColor,
+      btnPrimaryFg: getComputedStyle(btnPrimary).color,
+      aPrimaryMinH: getComputedStyle(aPrimarySm).minHeight,
+      aIconPadL: getComputedStyle(aIcon).paddingLeft,
+      aIconWidth: aIcon.getBoundingClientRect().width,
+      aXlWeight: getComputedStyle(aXl).fontWeight,
+      aXlWidth: aXl.getBoundingClientRect().width,
+      aExtBg: getComputedStyle(aExt).backgroundColor,
+      aExtFg: getComputedStyle(aExt).color,
+      aExtPadR: getComputedStyle(aExt).paddingRight,
+      aExtAfter: getComputedStyle(aExt, '::after').content,
+      ulRightAligned: ulRect.left > dropdownRect.left && Math.abs(ulRect.right - dropdownRect.right) < 0.5,
+      ulWidth: ulRect.width,
+    };
+  });
+  expect(mods.aPrimaryBg).toBe(mods.btnPrimaryBg);
+  expect(mods.aPrimaryMinH).toBe('30px');
+  expect(mods.aIconPadL).toBe('0px');
+  expect(mods.aIconWidth).toBe(38);
+  expect(mods.aXlWeight).toBe('700');
+  expect(mods.aXlWidth, 'a.ak-btn--block 不应溢出 300px 容器').toBe(300);
+  expect(mods.aExtBg, '外链主按钮保留按钮底色').toBe(mods.btnPrimaryBg);
+  expect(mods.aExtFg, '外链主按钮保留按钮前景色').toBe(mods.btnPrimaryFg);
+  expect(mods.aExtPadR, '外链主按钮保留右内边距').toBe('16px');
+  expect(mods.aExtAfter, '外链主按钮不画正文外链箭头').toBe('none');
+  expect(mods.ulRightAligned, 'ul.ak-menu--right 应右对齐，不被 ul.ak-menu 的 left:0 拉满').toBe(true);
+  expect(mods.ulWidth).toBeLessThan(300);
+
+  // 组合伪类 :visited:hover（单态强推测不出）：Arknights 下主按钮与页眉眼镜按钮均保持可读前景色
+  await page.addStyleTag({ content: '*, *::before, *::after { transition: none !important; }' });
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('DOM.enable');
+  await cdp.send('CSS.enable');
+  const { root } = await cdp.send('DOM.getDocument');
+  const { nodeId } = await cdp.send('DOM.querySelector', {
+    nodeId: root.nodeId,
+    selector: '[data-gallery="button"] a.ak-btn--primary.ak-btn--sm',
+  });
+  await cdp.send('CSS.forcePseudoState', { nodeId, forcedPseudoClasses: ['visited', 'hover'] });
+  const { computedStyle } = await cdp.send('CSS.getComputedStyleForNode', { nodeId });
+  const styleMap = Object.fromEntries(computedStyle.map(p => [p.name, p.value]));
+  expect(styleMap.color, 'a.ak-btn--primary:visited:hover 仍用按钮前景色').toBe(mods.btnPrimaryFg);
+  expect(styleMap.color, '前景色与悬停底色不得撞色').not.toBe(styleMap['background-color']);
+});

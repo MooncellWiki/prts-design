@@ -1,13 +1,23 @@
 /*! PRTS Design · components/button.css — Button 按钮 · Button group · 依赖：tokens.css */
 /* ═══ Button ═══ */
-.ak-btn, a.ak-btn {
-  --_bg: var(--ak-bg-surface-2); --_fg: var(--ak-fg); --_bd: var(--ak-border-strong);
+.ak-btn {
+  --_bg: var(--ak-bg-surface-2); --_fg: var(--ak-fg); --_bd: var(--ak-border-strong); --_px: var(--ak-space-4);
   display: inline-flex; align-items: center; justify-content: center; gap: var(--ak-space-2);
-  min-height: 36px; padding: 0 var(--ak-space-4); font: 600 var(--ak-fs-sm)/1 var(--ak-font-body);
+  min-height: 36px; padding: 0 var(--_px); font: 600 var(--ak-fs-sm)/1 var(--ak-font-body);
   color: var(--_fg); background: var(--_bg); border: 1px solid var(--_bd); border-radius: var(--ak-radius);
   cursor: pointer; user-select: none; white-space: nowrap; text-decoration: none; position: relative;
   transition: background var(--ak-dur-fast) var(--ak-ease), color var(--ak-dur-fast), border-color var(--ak-dur-fast), transform var(--ak-dur-fast), box-shadow var(--ak-dur-fast);
 }
+/* 链接形态（<a>）在 Minerva 下会被 a:not([href]) / scope.css (0,1,1) 还原这四个属性；只补这四项、不把整条 .ak-btn 抬到 a.ak-btn，
+ * 避免 padding / min-height / --_bg 等压过单类修饰符（.ak-btn--icon / --primary / --sm …）。
+ * :visited / :visited:hover 另给 (0,2,1) / (0,3,1) 压过正文与宿主（Arknights / Vector 2022 / Minerva）的 a:visited:hover (0,2,1) */
+a.ak-btn { color: var(--_fg); font-weight: var(--_fw, 600); text-decoration: none; cursor: pointer; }
+a.ak-btn:visited, a.ak-btn:visited:hover { color: var(--_fg); }
+/* 宿主正文（Vector / 旧版 Vector / Minerva）对 .mw-parser-output a.external (0,2,1) 加外链图标、右内边距与链接色，
+ * .plainlinks a.external 还带 !important 抹掉 background / padding：外链按钮读回自己的背景、字色与 --_px */
+a.ak-btn.external, .mw-parser-output a.ak-btn.external { background: var(--_bg); padding-right: var(--_px); color: var(--_fg); }
+.mw-parser-output a.ak-btn.external:is(:hover, :visited, :active, :visited:hover) { color: var(--_fg); }
+.plainlinks a.ak-btn.external { background: var(--_bg) !important; padding: 0 var(--_px) !important; }
 .ak-btn:hover { --_bg: var(--ak-bg-surface-3); --_bd: var(--ak-fg-muted); text-decoration: none; color: var(--_fg); }
 .ak-btn:active { transform: translateY(1px); }
 .ak-btn:is(:visited, :active) { color: var(--_fg); }   /* 链接形态（<a>）：宿主 / 正文的 a:visited、a:active 是 (0,1,1)，压得过 .ak-btn 的颜色，这里 (0,2,0) 压回来（:hover 上面已写） */
@@ -24,16 +34,16 @@
 .ak-btn--danger { --_bg: var(--ak-red-800); --_fg: #fff; --_bd: var(--ak-red-800); }
 .ak-btn--danger:hover { --_bg: var(--ak-red-700); --_bd: var(--ak-red-700); }
 .ak-btn--danger.ak-stripes { background-image: repeating-linear-gradient(-45deg, transparent 0 var(--ak-stripe-size), rgba(255,255,255,.10) var(--ak-stripe-size) calc(var(--ak-stripe-size) * 2)); }
-.ak-btn--link { --_bg: transparent; --_bd: transparent; --_fg: var(--ak-link); min-height: 0; padding: 0; }
+.ak-btn--link { --_bg: transparent; --_bd: transparent; --_fg: var(--ak-link); --_px: 0; min-height: 0; padding: 0; }
 .ak-btn--link:hover { text-decoration: underline; }
-.ak-btn--xs { min-height: 24px; padding: 0 var(--ak-space-2); font-size: var(--ak-fs-xs); }
-.ak-btn--sm { min-height: 30px; padding: 0 var(--ak-space-3); font-size: var(--ak-fs-xs); }
-.ak-btn--lg { min-height: 44px; padding: 0 var(--ak-space-6); font-size: var(--ak-fs-body); }
-.ak-btn--xl { min-height: 56px; padding: 0 var(--ak-space-8); font-size: var(--ak-fs-body-lg); font-weight: 700; }
-.ak-btn--icon { padding: 0; width: 36px; }
+.ak-btn--xs { --_px: var(--ak-space-2); min-height: 24px; padding: 0 var(--_px); font-size: var(--ak-fs-xs); }
+.ak-btn--sm { --_px: var(--ak-space-3); min-height: 30px; padding: 0 var(--_px); font-size: var(--ak-fs-xs); }
+.ak-btn--lg { --_px: var(--ak-space-6); min-height: 44px; padding: 0 var(--_px); font-size: var(--ak-fs-body); }
+.ak-btn--xl { --_px: var(--ak-space-8); min-height: 56px; padding: 0 var(--_px); font-size: var(--ak-fs-body-lg); --_fw: 700; font-weight: var(--_fw); }
+.ak-btn--icon { --_px: 0; padding: 0; width: 36px; }
 .ak-btn--icon.ak-btn--sm { width: 30px; } .ak-btn--icon.ak-btn--lg { width: 44px; }
 .ak-btn--icon.ak-btn--xs { width: 24px; } .ak-btn--icon.ak-btn--xl { width: 56px; }
-.ak-btn--block { display: flex; width: 100%; }
+.ak-btn--block { display: flex; width: 100%; box-sizing: border-box; }
 .ak-btn--pill { border-radius: var(--ak-radius-pill); }
 .ak-btn__icon { width: 1.1em; height: 1.1em; flex: none; }
 /* 加载态：文字隐去，居中一枚 14px 圆弧转圈；颜色读按钮自己的 --_fg（文字已 transparent，不能用 currentColor）。

@@ -91,15 +91,15 @@ a.mw-selflink:not(:where(.ak-not-prose, .ak-not-prose *)) { color: inherit; font
  * 只写 `a`（0,0,1），不要再列 a:hover / a:visited——`:where(.ak-not-prose) a:visited` 是 (0,1,1)，反过来压住组件类：首页「中坚甄选」格 .mp-ops__cta 的白字一旦已访问就变成 inherit 的黑。
  * 皮肤不加载 mediawiki.skinning，全局 a:visited 只有上面那条（带 :not(not-prose)），这里没有要压的 */
 :where(.ak-not-prose) a { color: inherit; text-decoration: none; }
-a.external:not(:where(.ak-not-prose, .ak-not-prose *)) { color: var(--ak-link-external); }
-.mw-parser-output a.external:not(:where(.ak-not-prose, .ak-not-prose *)) { background: none; padding-right: 0; }
-.mw-parser-output a.external:not(:where(.ak-not-prose, .ak-not-prose *))::after {
+a.external:not(:where(.ak-not-prose, .ak-not-prose *, .ak-btn)) { color: var(--ak-link-external); }
+.mw-parser-output a.external:not(:where(.ak-not-prose, .ak-not-prose *, .ak-btn)) { background: none; padding-right: 0; }
+.mw-parser-output a.external:not(:where(.ak-not-prose, .ak-not-prose *, .ak-btn))::after {
   content: ""; display: inline-block; width: .8em; height: .8em; margin-left: .2em; vertical-align: -0.05em;
   background: currentColor;
   -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M6 1h5v5L9 4 5 8 4 7l4-4zM1 3h3v1H2v6h6V8h1v3H1z'/%3E%3C/svg%3E") center/contain no-repeat;
           mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M6 1h5v5L9 4 5 8 4 7l4-4zM1 3h3v1H2v6h6V8h1v3H1z'/%3E%3C/svg%3E") center/contain no-repeat;
 }
-.mw-parser-output a.external.text:not(:where(.ak-not-prose, .ak-not-prose *))::after, .mw-parser-output a.external.autonumber:not(:where(.ak-not-prose, .ak-not-prose *))::after { display: inline-block; }
+.mw-parser-output a.external.text:not(:where(.ak-not-prose, .ak-not-prose *, .ak-btn))::after, .mw-parser-output a.external.autonumber:not(:where(.ak-not-prose, .ak-not-prose *, .ak-btn))::after { display: inline-block; }
 .plainlinks a.external::after { display: none !important; }
 
 /* Lists */
